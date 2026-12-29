@@ -74,8 +74,10 @@ function readBody(req) {
 const auth = req => db.players.find(p => p.token && p.token === req.headers['x-token']);
 const isOwner = req => req.headers['x-owner-key'] === OWNER_KEY;
 const roomOf = id => db.rooms.find(r => r.id === id);
-// One-way ticks: once a user ticks/claims an experience it is theirs for good —
-// they cannot pick it again, untick it, or earn its points twice.
+// Single active selection: a user can hold only one tick/claim per experience
+// at a time (no double points, repeats rejected), but they may unselect it —
+// e.g. if challenged or ticked by mistake — which removes its points and
+// frees it to be selected again later, fresh.
 const hasDone = (player, expId) => !!(player && expId && (player.done || {})[expId]);
 const hasClaimed = (playerId, expId) => !!expId && db.rooms.some(r =>
   r.claims.some(c => c.playerId === playerId && c.expId === expId));
@@ -169,11 +171,21 @@ const server = http.createServer(async (req, res) => {
     if (needMe()) return;
 
     if (p === '/api/toggle-done') {
-      const e = expById(body.expId); if (!e || db.retired[e.id]) return send(res, 404, { error: 'Experience not in catalog.' });
+      const e = expById(body.expId); if (!e || (db.retired[e.id] && body.done)) return send(res, 404, { error: 'Experience not in catalog.' });
       me.done = me.done || {};
-      if (!body.done) return send(res, 409, { error: 'Ticks are permanent on Yolo-X — a ticked experience cannot be unticked or picked again.' });
+      if (!body.done) {
+        // Unselect: removes the tick, any room claim(s) for it (with their
+        // votes/verdicts and competition points), and its solo points.
+        // Completed shared-plan invites stay as group-moment history.
+        if (!hasDone(me, e.id) && !hasClaimed(me.id, e.id))
+          return send(res, 409, { error: `"${e.title}" is not ticked, so there is nothing to unselect.` });
+        delete me.done[e.id];
+        for (const r of db.rooms) r.claims = r.claims.filter(c => !(c.playerId === me.id && c.expId === e.id));
+        save(); return send(res, 200, { ...stateFor(me, owner),
+          notice: `Unselected "${e.title}" — its points are removed. You can select it again later.` });
+      }
       if (hasDone(me, e.id) || hasClaimed(me.id, e.id))
-        return send(res, 409, { error: `You have already ticked "${e.title}" — each experience can only be picked once.` });
+        return send(res, 409, { error: `You have already selected "${e.title}" — unselect it first if you want to pick it again.` });
       me.done[e.id] = true;
       save(); return send(res, 200, stateFor(me, owner));
     }
@@ -206,17 +218,40 @@ const server = http.createServer(async (req, res) => {
         if (m.verdict === 'held') return send(res, 400, { error: 'That wording needs owner review before it can be used. Try rephrasing.' });
         const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
         if (db.rooms.some(r => r.claims.some(c => c.playerId === me.id && !c.expId && norm(c.title) === norm(title))))
-          return send(res, 409, { error: 'You have already claimed that experience — each one can only be picked once.' });
+          return send(res, 409, { error: 'You already have an active claim for that experience — unselect it first if you want to claim it again.' });
+        // A written-in copy of a catalog experience must go through the
+        // checklist, so it cannot bypass the one-selection-per-user lock.
+        const catalogMatch = catalogAll().find(e => norm(e.title) === norm(title));
+        if (catalogMatch) return send(res, 409, { error: (hasDone(me, catalogMatch.id) || hasClaimed(me.id, catalogMatch.id))
+          ? `You have already selected "${catalogMatch.title}" — unselect it first if you want to pick it again.`
+          : `"${catalogMatch.title}" is in the checklist — select it there instead of writing it in.` });
         expId = null; points = 10;
-      } else if (!expById(expId)) return send(res, 404, { error: 'Pick an experience from the catalog, or write your own.' });
+      } else if (!expById(expId) || db.retired[expId]) return send(res, 404, { error: 'Pick an experience from the room checklist, or write your own.' });
       else if (hasDone(me, expId) || hasClaimed(me.id, expId))
-        return send(res, 409, { error: `You have already ticked "${expById(expId).title}" — it cannot be claimed again.` });
+        return send(res, 409, { error: `You have already selected "${expById(expId).title}" — unselect it first if you want to claim it again.` });
       const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
       if (photo && photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image.' });
       room.claims.unshift({ id: uid(), playerId: me.id, expId, title, points, photo,
         verdict: photo ? 'pending' : 'pending', votes: {}, verdicts: {}, createdAt: Date.now() });
       if (expId) { me.done = me.done || {}; me.done[expId] = true; }
       save(); return send(res, 200, stateFor(me, owner));
+    }
+    if (p === '/api/rooms/unclaim') {
+      // Withdraw own claim (challenged, mistaken, or any state): removes the
+      // claim with its votes/verdicts and competition points — full if
+      // verified, quarter if challenged, pending share if pending — and
+      // unselects the experience so it can be selected again later, fresh
+      // (a reclaim goes through believe/challenge again from scratch).
+      if (needRoom()) return;
+      const claim = room.claims.find(c => c.id === body.claimId) ||
+        room.claims.find(c => c.playerId === me.id && body.expId && c.expId === body.expId);
+      if (!claim) return send(res, 404, { error: 'Claim not found in this room.' });
+      if (claim.playerId !== me.id) return send(res, 403, { error: 'Only the claimer can unselect their claim.' });
+      const title = claim.title || (expById(claim.expId) || {}).title || 'that experience';
+      room.claims = room.claims.filter(c => c.id !== claim.id);
+      if (claim.expId) { me.done = me.done || {}; delete me.done[claim.expId]; }
+      save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: `Unselected "${title}" — claim and its points removed. You can select it again later.` });
     }
     if (p === '/api/rooms/vote') { // yes/no: have you done it too / believe the claim context
       if (needRoom()) return;
@@ -239,11 +274,11 @@ const server = http.createServer(async (req, res) => {
       const to = db.players.find(x => x.id === body.toId);
       if (!to || !room.memberIds.includes(to.id)) return send(res, 400, { error: 'Pick a friend in this room.' });
       const exp = expById(body.expId);
-      if (!exp) return send(res, 404, { error: 'Pick an experience.' });
+      if (!exp || db.retired[exp.id]) return send(res, 404, { error: 'Pick an experience.' });
       if (hasDone(me, exp.id) || hasClaimed(me.id, exp.id))
-        return send(res, 409, { error: `You have already ticked "${exp.title}" — pick one you have not done yet to do together.` });
+        return send(res, 409, { error: `You have already selected "${exp.title}" — pick one you have not done yet, or unselect it first.` });
       if (hasDone(to, exp.id) || hasClaimed(to.id, exp.id))
-        return send(res, 409, { error: `${to.name} has already ticked "${exp.title}" — pick an experience neither of you has done.` });
+        return send(res, 409, { error: `${to.name} has already selected "${exp.title}" — pick an experience neither of you has done.` });
       if (room.invites.some(i => i.expId === exp.id && (i.status === 'pending' || i.status === 'accepted') &&
           ((i.fromId === me.id && i.toId === to.id) || (i.fromId === to.id && i.toId === me.id))))
         return send(res, 409, { error: `You already have a live invite with ${to.name} for "${exp.title}".` });
@@ -255,10 +290,10 @@ const server = http.createServer(async (req, res) => {
       const inv = room.invites.find(i => i.id === body.inviteId); if (!inv) return send(res, 404, { error: 'Invite not found.' });
       if (inv.toId !== me.id && inv.fromId !== me.id) return send(res, 403, { error: 'Not your invite.' });
       if (body.action === 'accept' && inv.toId === me.id) {
-        // Ticked it since the invite arrived? It cannot be picked again.
+        // Selected it since the invite arrived? No double selection.
         if (hasDone(me, inv.expId) || hasClaimed(me.id, inv.expId)) {
           inv.status = 'declined'; save();
-          return send(res, 409, { error: 'You have already ticked that experience, so this invite has been closed — each experience can only be picked once.' });
+          return send(res, 409, { error: 'You have already selected that experience, so this invite has been closed — unselect it first if you want to do it together.' });
         }
         inv.status = 'accepted'; // becomes a shared plan
       }

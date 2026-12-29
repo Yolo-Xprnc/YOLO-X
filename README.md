@@ -16,18 +16,28 @@ No Muse account, no app install.
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).
   Capped at the top 150 rarest.
 - **Solo:** mix interests and work through a checklist grouped by category —
-  tick what you have done. Ticks are one-way: once a user ticks an experience it
-  is locked for them, cannot be unticked or picked again, and its points are
-  earned only once (enforced in the UI and on the server). Uniqueness score +
+  tick what you have done. One active tick per user+experience (no repeats or
+  double points, enforced in the UI and on the server), but a tick can be
+  unselected — e.g. ticked by mistake — which removes its points and frees it
+  to be selected again later. Uniqueness score +
   tier (Just Getting Started → Living Legend), where you stand among players.
 - **Together:** create a room, share the 6-character code, claim experiences with
   photo proof, friends vote yes/no ("done it too?") and believe/challenge the proof
-  (verified = full competition points, challenged = quarter), leaderboard. The
-  claim picker only offers experiences you have not ticked yet, and the server
-  rejects claiming one you already ticked/claimed.
+  (verified = full competition points, challenged = quarter), leaderboard. Rooms
+  have the same checklist grouped by category: tick one available experience to
+  select it for claiming; anything you already ticked (solo) or claimed in the
+  room shows its state (ticked / claimed pending, verified or challenged) and
+  cannot be selected again while active. Tapping it unselects it: the claim,
+  its votes/verdicts and its competition points (full if verified, quarter if
+  challenged, pending share if pending) are removed, and it can be selected
+  again later — a reclaim goes through believe/challenge fresh. The server
+  rejects any repeat active selection/claim for the same user, including
+  written-in copies of catalog experiences. Unselecting a shared-plan
+  completion removes your tick/claim/points; the group moment stays in history.
 - **Invites:** invite a friend to do an experience together; accepted = shared plan;
   "We did it!" awards both of you and records a group moment. You cannot invite
-  (or be invited) to redo an experience either of you has already ticked.
+  (or be invited) to redo an experience either of you has currently selected;
+  after unselecting, invites for it are possible again.
 - **Level Up:** quick wins and legendary quests ranked by points gained, each tied to
   a real place to do it.
 - **Moderation:** suicide/self-harm, assisted murder, killing/homicide, rape/sexual
