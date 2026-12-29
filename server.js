@@ -740,13 +740,13 @@ const server = http.createServer(async (req, res) => {
       await save();
       return send(res, 200, { ...stateFor(me, owner), notice: m.verdict === 'held'
         ? 'Held for owner review — the wording tripped our appropriateness screen.'
-        : 'Submitted for owner review. Approved experiences live in your profile/rooms; only exceptional ones join the curated catalog.' });
+        : 'Thanks — suggested for owner review. Approved experiences live in your profile/rooms; only exceptional ones join the curated catalog.' });
     }
     // Owner-only curation
     if (p.startsWith('/api/admin/')) {
       if (!owner) return send(res, 403, { error: 'Owner key required.' });
       if (p === '/api/admin/review') {
-        const s = db.submissions.find(x => x.id === body.submissionId); if (!s) return send(res, 404, { error: 'Submission not found.' });
+        const s = db.submissions.find(x => x.id === body.submissionId); if (!s) return send(res, 404, { error: 'Suggestion not found.' });
         if (body.action === 'reject') s.status = 'rejected';
         else if (body.action === 'approve') s.status = 'approved';
         else if (body.action === 'promote') {

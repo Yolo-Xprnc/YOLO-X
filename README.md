@@ -20,7 +20,10 @@ No Muse account, no app install.
   double points, enforced in the UI and on the server), but a tick can be
   unselected — e.g. ticked by mistake — which removes its points and frees it
   to be selected again later. Uniqueness score +
-  tier (Just Getting Started → Living Legend), where you stand among players.
+  tier (Just Getting Started → Living Legend) in the Solo score panel, and
+  where you stand among players. The tier label is not shown in the main
+  header/first page, room leaderboard or Dashboard badge holders — those show
+  name, badges and points only.
 - **Badges:** recognition icons shown next to player names (room leaderboard,
   claims, Dashboard badge holders, your own header) with a legend —
   **🧭 All-rounder** for crossing off at least 1 experience from **each** of
@@ -93,11 +96,14 @@ No Muse account, no app install.
   No affiliate codes; prices and availability are not guaranteed — always
   confirm on the operator's site. Owner-promoted experiences without a hint
   get a generic fallback hint and search link automatically.
-- **Moderation:** suicide/self-harm, assisted murder, killing/homicide, rape/sexual
-  violence, guns/weapons are hard-blocked at submission (supportive message for
-  self-harm). Sexual/offensive/anti-government wording is held for owner review.
-  Nothing user-submitted appears publicly before review; approved items live in the
-  submitter's profile/rooms, only exceptional ones are promoted into the catalog.
+- **Suggest a unique experience:** the **Suggest** tab lets players suggest a
+  unique experience ("Suggest for review"). Suicide/self-harm, assisted
+  murder, killing/homicide, rape/sexual violence, guns/weapons are
+  hard-blocked at suggestion time (supportive message for self-harm).
+  Sexual/offensive/anti-government wording is held for owner review.
+  Nothing user-suggested appears publicly before review; approved items live
+  in the suggester's profile/rooms, only exceptional ones are promoted into
+  the catalog.
 - **Owner curation:** review queue (approve / promote / reject), most-common ranking
   to retire too-common experiences (earned points kept, restorable), and a
   **History of evolution** timeline at the bottom of the app. The Owner tab
