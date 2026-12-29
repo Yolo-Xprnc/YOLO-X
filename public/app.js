@@ -224,16 +224,32 @@ function renderSolo(){
   $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}${badgeIcons(S.me.badges)}</div>
     <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked</span></p>
     ${badgeProgress}
+    ${(()=>{ const left=mine.filter(e=>!isDone(e));
+      return left.length?`<button class="primary" onclick="tickMany('shown')">✓ Tick all ${left.length} shown (+${left.reduce((sum,e)=>sum+e.points,0)} pts)</button>
+      <p class="hint">Tick everything in your selected interests at once — up to all ${S.catalog.length} experiences. They count automatically in every room you are in (75% competition points until believed).</p>`
+      :'<p class="hint">🎉 Everything shown is ticked.</p>'; })()}
     <p class="hint">Your checklist, grouped by category. Tick what you have done — solo picks are picked up automatically in every room you are in (75% competition points until friends believe them, full once believed, quarter if challenged). Ticked by mistake? Tap again to unselect — total and competition points are removed.</p>`;
   $('chips').innerHTML=S.categories.map(c=>
     `<button class="chip ${selectedCats.has(c)?'on':''}" onclick="toggleCat('${esc(c)}')">${esc(c)}</button>`).join('');
   $('deck').innerHTML=groupedByCategory(mine).map(([cat,items])=>{
     const ticked=items.filter(isDone).length;
+    const left=items.filter(e=>!isDone(e));
     return `<section class="check-group"><h3>${esc(cat)} <span class="badge">${ticked}/${items.length} ticked</span></h3>
+      ${left.length?`<button class="small" onclick="tickMany('${esc(cat)}')">✓ Tick all ${left.length} left in ${esc(cat)} (+${left.reduce((sum,e)=>sum+e.points,0)} pts)</button>`:''}
       ${items.map(expCard).join('')}</section>`;
   }).join('')||'<p class="hint">Pick at least one interest.</p>';
 }
 window.toggleCat=c=>{ selectedCats.has(c)?selectedCats.delete(c):selectedCats.add(c); renderSolo(); };
+window.tickMany=scope=>{
+  const pool=scope==='shown'?S.catalog.filter(e=>selectedCats.has(e.category))
+    :S.catalog.filter(e=>e.category===scope);
+  const left=pool.filter(e=>!isDone(e));
+  if(!left.length) return toast('Everything there is already ticked 🎉');
+  const pts=left.reduce((sum,e)=>sum+e.points,0);
+  const names=left.slice(0,15).map(e=>'• '+e.title).join('\n');
+  if(!confirm(`Tick ${left.length} experience${left.length===1?'':'s'} as done (+${pts} pts)?\n\n${names}${left.length>15?`\n… and ${left.length-15} more`:''}\n\nThey will count automatically in every room you are in — 75% competition points until friends believe them. You can unselect any of them later.`)) return;
+  act('/api/toggle-done-many',{expIds:left.map(e=>e.id)});
+};
 // Dashboard: aggregate player activity only — most common (ticked by most
 // players), rarest (by catalog points and by least-ticked), and most invited
 // (friends inviting each other to do it together). Counts are real; seed %
@@ -370,7 +386,8 @@ function claimSummaryHtml(r){
   const sel=[...roomSelection(r)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
   if(!sel.length) return 'Nothing selected yet — your solo picks already count here automatically; select experiences you have not ticked to claim them manually.';
   const pendingPts=sel.reduce((sum,e)=>sum+Math.round(e.points*0.75),0);
-  return `${sel.length} selected (+${pendingPts} comp pts while unverified): ${sel.map(e=>esc(e.title)).join(' · ')} — add one photo proof for the batch if you like, then claim them all.`;
+  const shown=sel.slice(0,12).map(e=>esc(e.title)).join(' · ');
+  return `${sel.length} selected (+${pendingPts} comp pts while unverified): ${shown}${sel.length>12?` · … and ${sel.length-12} more`:''} — add one photo proof for the batch if you like, then claim them all.`;
 }
 function updateClaimBar(roomId){
   const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
@@ -379,6 +396,8 @@ function updateClaimBar(roomId){
   if(el) el.innerHTML=claimSummaryHtml(room);
   const btn=$('claimBtn-'+roomId);
   if(btn) btn.textContent=sel.size?`Claim ${sel.size} selected`:'Claim it';
+  const actBadge=$('activitiesBadge-'+roomId);
+  if(actBadge) actBadge.textContent=sel.size?`${sel.size} selected`:`${S.catalog.length} experiences`;
   // Refresh per-category selected counts without re-rendering (which would
   // collapse the open category groups and lose the photo/custom inputs).
   document.querySelectorAll(`[data-group-badge="${roomId}"]`).forEach(badge=>{
@@ -388,6 +407,38 @@ function updateClaimBar(roomId){
     badge.textContent=`${doneCount}/${items.length} done${picked?` · ${picked} selected`:''}`;
   });
 }
+function setRoomPick(roomId,expId,on){
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  const sel=roomSelection(room);
+  if(on) sel.add(expId); else sel.delete(expId);
+  const el=document.querySelector(`[data-room-check="${roomId}"][data-exp="${expId}"]`);
+  if(el){
+    const box=el.querySelector('input[type=checkbox]'); if(box) box.checked=on;
+    el.classList.toggle('selected',on);
+    const solo=el.dataset.solo==='1';
+    const badge=el.querySelector('[data-badge]');
+    if(badge){ badge.className=on?'badge selected-badge':(solo?'badge':'');
+      badge.textContent=on?'Selected':(solo?'Ticked solo — not counting in this room':''); }
+    const note=el.querySelector('[data-note]');
+    if(note) note.textContent=on?'selected — claim it below with the rest of your picks'
+      :(solo?'ticked solo but withdrawn here — select to claim it in this room again':'tap to select for claiming');
+  }
+}
+window.selectAllRoomExp=roomId=>{
+  // Select every experience not already counting in this room — up to all
+  // 132 catalog experiences in one claim batch.
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  const available=S.catalog.filter(e=>!myClaimIn(room,e.id));
+  if(!available.length) return toast('Everything already counts in this room 🎉');
+  for(const e of available) setRoomPick(roomId,e.id,true);
+  updateClaimBar(roomId);
+  toast(`${available.length} selected — claim them all below, or clear the selection.`);
+};
+window.clearRoomSelection=roomId=>{
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  for(const id of [...roomSelection(room)]) setRoomPick(roomId,id,false);
+  updateClaimBar(roomId);
+};
 window.selectRoomExp=(roomId,expId,box)=>{
   // Multi-select: picks accumulate until claimed together in one batch.
   const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
@@ -442,27 +493,34 @@ function roomHtml(r){
   Solo picks are picked up automatically in every room you are in — no need to claim them again;
   friends believe or challenge them below to move them to full or quarter points.<br>${BADGE_LEGEND}</p>
   <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total</td></tr>`).join('')}</table>
-  <h4>Room checklist — claim experiences</h4>
+  <details class="room-section"><summary>🎯 Show activities — checklist & claim <span class="badge" id="activitiesBadge-${r.id}">${selCount?`${selCount} selected`:`${S.catalog.length} experiences`}</span></summary>
   <p class="hint">Grouped by category — tap a category to open it. Your solo picks already count here
   automatically as unverified (75% comp points) — add photo proof on the claim below, or let friends
   believe them. Select experiences you have <b>not</b> ticked yet to claim them manually together
-  (one optional photo for the batch). Tap a counting item to withdraw it from this room only —
-  your solo tick and total points stay.</p>
+  (one optional photo for the batch) — select up to <b>all ${S.catalog.length} experiences</b> in one go.
+  Tap a counting item to withdraw it from this room only — your solo tick and total points stay.</p>
+  <button class="small primary" onclick="selectAllRoomExp('${r.id}')">✓ Select all available</button>
+  <button class="small" onclick="clearRoomSelection('${r.id}')">Clear selection</button>
   ${roomChecklist(r)}
   <p class="claim-summary" id="claimSelected-${r.id}">${claimSummaryHtml(r)}</p>
   <input id="claimCustom-${r.id}" placeholder="…and/or write your own experience to claim with them">
   <label class="hint">Photo proof (optional, small image — one photo attaches to the whole batch)<input type="file" accept="image/*" id="claimPhoto-${r.id}"></label>
   <button class="primary" id="claimBtn-${r.id}" onclick="claim('${r.id}')">${selCount?`Claim ${selCount} selected`:'Claim it'}</button>
-  <h4>Invite a friend to do one together</h4>
+  </details>
+  <details class="room-section"><summary>💌 Invite a friend to do one together</summary>
   <p class="hint">Only experiences you have not ticked or claimed yet.</p>
   <select id="invExp-${r.id}">${groupedOptions(S.catalog.filter(e=>!isDone(e)))}</select>
   <select id="invTo-${r.id}">${others.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')||'<option value="">No friends in room yet</option>'}</select>
   <button onclick="invite('${r.id}')">Send invite</button>
-  <h4>Claims & proof</h4>
+  </details>
+  <details class="room-section"><summary>📸 Claims & proof ${(()=>{ const waiting=r.claims.filter(c=>c.verdict==='pending'&&c.playerId!==S.me.id).length;
+    return waiting?`<span class="badge pending">⏳ ${waiting} waiting for believe/challenge</span>`
+      :`<span class="badge">${r.claims.length} claim${r.claims.length===1?'':'s'}</span>`; })()}</summary>
   <p class="hint">Solo picks appear here automatically as unverified (75% comp points, photo optional).
   Believe a friend's pick to give full points, or challenge it to drop it to quarter points.</p>
   ${believeAllHtml}
   ${r.claims.map(c=>claimHtml(r,c)).join('')||'<p class="hint">No claims yet. Who has the rarest life?</p>'}
+  </details>
   </div>`;
 }
 function claimHtml(r,c){
@@ -520,10 +578,10 @@ window.claim=roomId=>{
   const custom=$('claimCustom-'+roomId).value.trim();
   const exps=[...roomSelection(room)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
   if(!custom && !exps.length) return toast('Select at least one experience in the room checklist first — or write your own. (Solo picks already count here automatically.)');
-  if(exps.length+(custom?1:0)>20) return toast('Claim up to 20 experiences at a time — split this into two batches.');
   const titles=exps.map(e=>e.title).concat(custom?[custom]:[]);
   const pendingPts=exps.reduce((sum,e)=>sum+Math.round(e.points*0.75),0)+(custom?Math.round(10*0.75):0);
-  if(!confirm(`Claim ${titles.length} experience${titles.length===1?'':'s'} in this room (+${pendingPts} comp pts while unverified, full points once believed)?\n\n${titles.map(t=>'• '+t).join('\n')}\n\nClaiming also ticks them solo, so they will count automatically in your other rooms too. You can withdraw any claim from a room later — your solo tick and total points stay.`)) return;
+  const shownTitles=titles.slice(0,20).map(t=>'• '+t).join('\n');
+  if(!confirm(`Claim ${titles.length} experience${titles.length===1?'':'s'} in this room (+${pendingPts} comp pts while unverified, full points once believed)?\n\n${shownTitles}${titles.length>20?`\n… and ${titles.length-20} more`:''}\n\nClaiming also ticks them solo, so they will count automatically in your other rooms too. You can withdraw any claim from a room later — your solo tick and total points stay.`)) return;
   withShrunkPhoto($('claimPhoto-'+roomId).files[0],async photo=>{
     const ok=await act('/api/rooms/claim',{roomId,expIds:exps.map(e=>e.id),customTitle:custom||null,photo});
     if(ok) delete selectedRoomExp[roomId]; // batch claimed; picks now count in this room

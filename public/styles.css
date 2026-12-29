@@ -70,3 +70,8 @@ details.howto p{margin:8px 0;font-size:14px;line-height:1.5;color:#fffffe}
 .check-item{cursor:default}
 button.danger{background:#e53170;color:#fff;border:none}
 .user-count{display:inline-block;background:#2e2d4d;border:1px solid #ff8906;color:#ffd166;font-weight:800;border-radius:999px;padding:7px 16px;margin:6px 0;font-size:15px}
+details.room-section{background:#121126;border:1px solid #2e2d4d;border-radius:16px;padding:12px 14px;margin:12px 0}
+details.room-section>summary{cursor:pointer;font-size:17px;font-weight:800;padding:6px 0;list-style:none}
+details.room-section>summary::-webkit-details-marker{display:none}
+details.room-section>summary::before{content:"▸ ";color:#ff8906;font-weight:900}
+details.room-section[open]>summary::before{content:"▾ "}
