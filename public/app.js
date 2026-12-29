@@ -147,7 +147,9 @@ function render(){
   // with the same name + PIN does not add another.
   const uniqueUsers = S.uniqueUserCount ?? S.playerCount ?? 0;
   $('userCount').textContent = `👥 ${uniqueUsers} unique player${uniqueUsers===1?'':'s'}`;
-  $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)}${badgeIcons(S.me.badges)} · ${S.me.points} pts · ${esc(S.me.tier)}</span>` : '';
+  // Header/first page: name, badges and points only — no uniqueness tier
+  // label here. Tier stays in the Solo score panel.
+  $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)}${badgeIcons(S.me.badges)} · ${S.me.points} pts</span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
   const note = $('inviteNote');
@@ -262,7 +264,7 @@ function renderDashboard(){
       return holders.length?holders.map((p,i)=>`<div class="dash-row">
         <span class="dash-rank">${i+1}</span>
         <span class="dash-body"><span class="dash-title">${esc(p.name)}${badgeIcons(p.badges)}${p.id===S.me.id?' <span class="badge verified">You ✓</span>':''}</span>
-        <span class="meta">${p.badges.map(b=>esc(b.icon)+' '+esc(b.label)).join(' · ')} · ${p.doneCount} crossed off · ${p.categoriesCovered}/${p.categoriesTotal} categories · ${esc(p.tier)}</span></span>
+        <span class="meta">${p.badges.map(b=>esc(b.icon)+' '+esc(b.label)).join(' · ')} · ${p.doneCount} crossed off · ${p.categoriesCovered}/${p.categoriesTotal} categories</span></span>
         <span class="dash-count">${p.points}</span></div>`).join('')
       :'<p class="hint">No badge holders yet — cross off at least 1 from each category, or more than 10 in total, and your name lands here.</p>'; })()}
   </section>
@@ -423,7 +425,7 @@ function roomHtml(r){
   <span class="hint">You created this room. Deleting removes it for everyone; solo ticks, total points and badges are kept.</span></div>`:''}
   <h4>🏆 Leaderboard — most unique life</h4>
   <p class="hint">Highest competition points on top.<br>${BADGE_LEGEND}</p>
-  <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
+  <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total</td></tr>`).join('')}</table>
   <h4>Room checklist — claim experiences</h4>
   <p class="hint">Grouped by category — tap a category to open it. Tick as many available experiences as you like,
   then claim them all together. Anything you have already ticked or claimed shows its state and cannot be
@@ -491,7 +493,7 @@ window.claim=roomId=>{
 };
 function renderSubmit(){
   $('subCategory').innerHTML=S.categories.map(c=>`<option>${esc(c)}</option>`).join('');
-  $('mySubs').innerHTML=S.mySubmissions.length?'<h4>Your submissions</h4>'+S.mySubmissions.map(s=>
+  $('mySubs').innerHTML=S.mySubmissions.length?'<h4>Your suggestions</h4>'+S.mySubmissions.map(s=>
     `<p>${esc(s.title)} <span class="badge">${esc(s.status)}</span></p>`).join(''):'';
 }
 function renderOwner(){
