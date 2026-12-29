@@ -1,6 +1,6 @@
 let S = null; // server state
 let selectedCats = new Set();
-let selectedRoomExp = {}; // roomId -> expId chosen in that room's checklist (one at a time, for claiming)
+let selectedRoomExp = {}; // roomId -> Set of expIds chosen in that room's checklist (multi-select, for batch claiming)
 let ownerKey = sessionStorage.getItem('yolox-owner') || '';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,8 +14,8 @@ async function api(path, body){
   return data;
 }
 async function refresh(){ S = await api('/api/state'); render(); }
-async function act(path, body){ try{ S = await api(path, body); if(S.notice) toast(S.notice); render(); }
-  catch(e){ toast(e.message); } }
+async function act(path, body){ try{ S = await api(path, body); if(S.notice) toast(S.notice); render(); return true; }
+  catch(e){ toast(e.message); return false; } }
 
 $('authBtn').onclick = async () => {
   try{ const r = await api('/api/register',{name:$('authName').value,pin:$('authPin').value});
@@ -140,51 +140,83 @@ function renderTogether(){
 }
 // Room checklist: same grouped checklist as Solo, per room. Each experience
 // shows its state for the current user — available to select, already ticked
-// (solo), or already claimed in this room. A ticked/claimed item cannot be
+// (solo), or already claimed in this room. Multiple available experiences
+// can be selected at once and claimed together in one batch (one optional
+// photo proof attaches to the whole batch; a written-in custom experience
+// can ride along in the same claim). A ticked/claimed item cannot be
 // selected again while active, but tapping it unselects it (challenged or
 // ticked by mistake): claim + points are removed and it can be selected
-// again later. Selecting one available item arms the photo-proof claim.
+// again later.
+function roomSelection(r){
+  // Prune stale picks (claimed/ticked since selecting, e.g. via Solo).
+  const sel=selectedRoomExp[r.id]||new Set();
+  for(const id of [...sel]) if(isDone({id}) || !S.catalog.some(e=>e.id===id)) sel.delete(id);
+  selectedRoomExp[r.id]=sel;
+  return sel;
+}
 function roomChecklist(r){
   const myClaims={};
   for(const c of r.claims) if(c.playerId===S.me.id && c.expId && !myClaims[c.expId]) myClaims[c.expId]=c;
-  const sel=selectedRoomExp[r.id];
+  const sel=roomSelection(r);
   const item=e=>{
-    const claim=myClaims[e.id], done=isDone(e), taken=!!claim||done, chosen=!taken&&sel===e.id;
-    const badge=claim?` <span class="badge ${esc(claim.verdict)}">Claimed in this room · ${esc(claim.verdict)}</span>`
-      :done?' <span class="badge verified">Ticked ✓</span>'
-      :chosen?' <span class="badge selected-badge">Selected</span>':'';
+    const claim=myClaims[e.id], done=isDone(e), taken=!!claim||done, chosen=!taken&&sel.has(e.id);
+    const badge=claim?` <span class="badge ${esc(claim.verdict)}" data-badge>Claimed in this room · ${esc(claim.verdict)}</span>`
+      :done?' <span class="badge verified" data-badge>Ticked ✓</span>'
+      :chosen?' <span class="badge selected-badge" data-badge>Selected</span>':' <span data-badge></span>';
     const note=claim?`claimed (${claim.verdict}) — tap to unselect/withdraw`
       :done?'ticked — tap to unselect'
-      :chosen?'selected — add photo proof below, then Claim it':'tap to select for claiming';
+      :chosen?'selected — claim it below with the rest of your picks':'tap to select for claiming';
     return `<label class="check-item room-check${taken?' ticked':''}${chosen?' selected':''}" data-room-check="${r.id}" data-exp="${e.id}">
       <input type="checkbox" ${taken||chosen?'checked':''}
         onchange="${taken?`unselectRoomExp('${r.id}','${e.id}','${claim?claim.id:''}',this)`:`selectRoomExp('${r.id}','${e.id}',this)`}"
         aria-label="${taken?'Selected — unselect: ':'Select to claim: '}${esc(e.title)}">
       <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${badge}</span>
-      <span class="meta">${esc(e.place)} · ${e.pctDone}% have done this · ${note}</span></span></label>`;
+      <span class="meta">${esc(e.place)} · ${e.pctDone}% have done this · <span data-note>${note}</span></span></span></label>`;
   };
   return groupedByCategory(S.catalog).map(([cat,items])=>{
     const locked=items.filter(e=>myClaims[e.id]||isDone(e)).length; // active selections
+    const picked=items.filter(e=>sel.has(e.id)).length;
     return `<details class="check-group room-group"><summary><b>${esc(cat)}</b>
-      <span class="badge">${locked}/${items.length} selected</span></summary>
+      <span class="badge" data-group-badge="${r.id}" data-cat="${esc(cat)}">${locked}/${items.length} done${picked?` · ${picked} selected`:''}</span></summary>
       ${items.map(item).join('')}</details>`;
   }).join('');
 }
-window.selectRoomExp=(roomId,expId,box)=>{
-  // One selection at a time per room (it feeds the single claim + photo below).
-  if(box.checked) selectedRoomExp[roomId]=expId;
-  else if(selectedRoomExp[roomId]===expId) delete selectedRoomExp[roomId];
-  document.querySelectorAll(`[data-room-check="${roomId}"]`).forEach(el=>{
-    const on=el.dataset.exp===selectedRoomExp[roomId];
-    el.classList.toggle('selected',on);
-    const input=el.querySelector('input[type=checkbox]');
-    const exp=S.catalog.find(x=>x.id===el.dataset.exp);
-    if(input && exp && !isDone(exp)) input.checked=on; // leave ticked/claimed items checked
-  });
-  const e=S.catalog.find(x=>x.id===selectedRoomExp[roomId]);
+function claimSummaryHtml(r){
+  const sel=[...roomSelection(r)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
+  if(!sel.length) return 'Nothing selected yet — tick as many available experiences above as you like.';
+  const pts=sel.reduce((sum,e)=>sum+e.points,0);
+  return `${sel.length} selected (+${pts} pts): ${sel.map(e=>esc(e.title)).join(' · ')} — add one photo proof for the batch if you like, then claim them all.`;
+}
+function updateClaimBar(roomId){
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  const sel=roomSelection(room);
   const el=$('claimSelected-'+roomId);
-  if(el) el.textContent=e?`Selected: ${e.title} (+${e.points}) — add photo proof, then Claim it.`
-    :'Nothing selected yet — tick one available experience above.';
+  if(el) el.innerHTML=claimSummaryHtml(room);
+  const btn=$('claimBtn-'+roomId);
+  if(btn) btn.textContent=sel.size?`Claim ${sel.size} selected`:'Claim it';
+  // Refresh per-category selected counts without re-rendering (which would
+  // collapse the open category groups and lose the photo/custom inputs).
+  document.querySelectorAll(`[data-group-badge="${roomId}"]`).forEach(badge=>{
+    const items=S.catalog.filter(e=>e.category===badge.dataset.cat);
+    const locked=items.filter(e=>isDone(e)).length;
+    const picked=items.filter(e=>sel.has(e.id)).length;
+    badge.textContent=`${locked}/${items.length} done${picked?` · ${picked} selected`:''}`;
+  });
+}
+window.selectRoomExp=(roomId,expId,box)=>{
+  // Multi-select: picks accumulate until claimed together in one batch.
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  const sel=roomSelection(room);
+  if(box.checked) sel.add(expId); else sel.delete(expId);
+  const el=document.querySelector(`[data-room-check="${roomId}"][data-exp="${expId}"]`);
+  if(el){
+    el.classList.toggle('selected',box.checked);
+    const badge=el.querySelector('[data-badge]');
+    if(badge){ badge.className=box.checked?'badge selected-badge':''; badge.textContent=box.checked?'Selected':''; }
+    const note=el.querySelector('[data-note]');
+    if(note) note.textContent=box.checked?'selected — claim it below with the rest of your picks':'tap to select for claiming';
+  }
+  updateClaimBar(roomId);
 };
 window.unselectRoomExp=(roomId,expId,claimId,box)=>{
   const e=S.catalog.find(x=>x.id===expId), title=e?e.title:'this experience';
@@ -203,20 +235,21 @@ window.withdrawClaim=(roomId,claimId)=>{
 };
 function roomHtml(r){
   const others=r.members.filter(m=>m.id!==S.me.id);
-  const selExp=S.catalog.find(e=>e.id===selectedRoomExp[r.id] && !isDone(e));
+  const selCount=roomSelection(r).size;
   return `<div class="card"><h3>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span></h3>
   <p class="hint">Share the code — friends join from this same link, no Muse needed.</p>
   <h4>Leaderboard — most unique life</h4>
   <table>${r.leaderboard.map((m,i)=>`<tr><td>${i+1}. ${esc(m.name)}</td><td>${m.competitionPoints} comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
-  <h4>Room checklist — claim an experience</h4>
-  <p class="hint">Grouped by category — tap a category to open it. Tick one available experience to select it.
-  Anything you have already ticked or claimed shows its state and cannot be selected again while active —
-  tap it to unselect (e.g. if challenged or ticked by mistake); points are removed and you can select it again later.</p>
+  <h4>Room checklist — claim experiences</h4>
+  <p class="hint">Grouped by category — tap a category to open it. Tick as many available experiences as you like,
+  then claim them all together. Anything you have already ticked or claimed shows its state and cannot be
+  selected again while active — tap it to unselect (e.g. if challenged or ticked by mistake); points are
+  removed and you can select it again later.</p>
   ${roomChecklist(r)}
-  <p class="hint" id="claimSelected-${r.id}">${selExp?`Selected: ${esc(selExp.title)} (+${selExp.points}) — add photo proof, then Claim it.`:'Nothing selected yet — tick one available experience above.'}</p>
-  <input id="claimCustom-${r.id}" placeholder="…or write your own experience">
-  <label class="hint">Photo proof (optional, small image)<input type="file" accept="image/*" id="claimPhoto-${r.id}"></label>
-  <button class="primary" onclick="claim('${r.id}')">Claim it</button>
+  <p class="claim-summary" id="claimSelected-${r.id}">${claimSummaryHtml(r)}</p>
+  <input id="claimCustom-${r.id}" placeholder="…and/or write your own experience to claim with them">
+  <label class="hint">Photo proof (optional, small image — one photo attaches to the whole batch)<input type="file" accept="image/*" id="claimPhoto-${r.id}"></label>
+  <button class="primary" id="claimBtn-${r.id}" onclick="claim('${r.id}')">${selCount?`Claim ${selCount} selected`:'Claim it'}</button>
   <h4>Invite a friend to do one together</h4>
   <p class="hint">Only experiences you have not ticked or claimed yet.</p>
   <select id="invExp-${r.id}">${groupedOptions(S.catalog.filter(e=>!isDone(e)))}</select>
@@ -249,19 +282,19 @@ window.invite=roomId=>{
   act('/api/rooms/invite',{roomId,expId:$('invExp-'+roomId).value,toId:$('invTo-'+roomId).value});
 };
 window.claim=roomId=>{
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
   const custom=$('claimCustom-'+roomId).value.trim();
-  const expId=selectedRoomExp[roomId]||null;
-  const exp=expId?S.catalog.find(e=>e.id===expId):null;
-  if(custom && exp) return toast('Pick one: either the checklist selection or your own written experience, not both.');
-  if(!custom && !exp) return toast('Tick one available experience in the room checklist first — or write your own.');
-  if(exp && isDone(exp)) return toast('Already selected — unselect it first if you want to claim it again.');
-  const label=custom||exp.title;
-  if(!confirm(`Claim "${label}" in this room?
-
-You can unselect it later (e.g. if challenged) — unselecting removes the claim and its points.`)) return;
+  const exps=[...roomSelection(room)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
+  if(!custom && !exps.length) return toast('Tick at least one available experience in the room checklist first — or write your own.');
+  if(exps.length+(custom?1:0)>20) return toast('Claim up to 20 experiences at a time — split this into two batches.');
+  const titles=exps.map(e=>e.title).concat(custom?[custom]:[]);
+  const pts=exps.reduce((sum,e)=>sum+e.points,0)+(custom?10:0);
+  if(!confirm(`Claim ${titles.length} experience${titles.length===1?'':'s'} in this room (+${pts} pts before believe/challenge)?\n\n${titles.map(t=>'• '+t).join('\n')}\n\nYou can unselect any of them later (e.g. if challenged) — unselecting removes that claim and its points.`)) return;
   const file=$('claimPhoto-'+roomId).files[0];
-  const send=photo=>{ delete selectedRoomExp[roomId];
-    act('/api/rooms/claim',{roomId,expId:custom?null:expId,customTitle:custom||null,photo}); };
+  const send=async photo=>{
+    const ok=await act('/api/rooms/claim',{roomId,expIds:exps.map(e=>e.id),customTitle:custom||null,photo});
+    if(ok) delete selectedRoomExp[roomId]; // batch claimed; picks are now ticked/claimed
+  };
   if(!file) return send(null);
   const img=new Image(), url=URL.createObjectURL(file);
   img.onload=()=>{ // shrink photo client-side so uploads stay small

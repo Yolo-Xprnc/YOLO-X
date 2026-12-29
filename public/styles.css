@@ -42,3 +42,4 @@ details.room-group[open] summary::before{content:"▾ "}
 .badge.pending{background:#ffd166;color:#0f0e17}
 .check-item.ticked{cursor:pointer}
 .check-item.ticked input[type=checkbox]{cursor:pointer}
+.claim-summary{background:#121126;border:1px solid #ff8906;border-radius:12px;padding:12px 14px;font-size:15px}
