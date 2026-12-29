@@ -106,7 +106,7 @@ function render(){
   }
   if(!loggedIn) return;
   if(!selectedCats.size) S.categories.forEach(c=>selectedCats.add(c));
-  renderTogether(); renderSolo(); renderLevelUp(); renderSubmit(); renderOwner();
+  renderTogether(); renderDashboard(); renderSolo(); renderLevelUp(); renderSubmit(); renderOwner();
 }
 const isDone = e => !!(S.me.done||{})[e.id];
 // Checklist item: one active tick per user+experience (no repeats/double
@@ -168,6 +168,52 @@ function renderSolo(){
   }).join('')||'<p class="hint">Pick at least one interest.</p>';
 }
 window.toggleCat=c=>{ selectedCats.has(c)?selectedCats.delete(c):selectedCats.add(c); renderSolo(); };
+// Dashboard: aggregate player activity only — most common (ticked by most
+// players), rarest (by catalog points and by least-ticked), and most invited
+// (friends inviting each other to do it together). Counts are real; seed %
+// is the catalog's early rarity estimate, labelled as such.
+function renderDashboard(){
+  const d=S.dashboard;
+  if(!d){ $('dashboard').innerHTML='<p class="hint">Dashboard loading…</p>'; return; }
+  const mine=id=>(S.me.done||{})[id]?' <span class="badge verified">You ✓</span>':'';
+  const bar=(n,max)=>`<span class="dash-bar"><span style="width:${max?Math.max(4,Math.round(100*n/max)):0}%"></span></span>`;
+  const row=(e,i,main,meta,max,n)=>`<div class="dash-row">
+    <span class="dash-rank">${i+1}</span>
+    <span class="dash-body"><span class="dash-title">${esc(e.title)} <span class="pts">+${e.points}</span>${mine(e.id)}</span>
+    <span class="meta">${esc(e.category)} · ${meta}</span>${bar(n,max)}</span>
+    <span class="dash-count">${main}</span></div>`;
+  const commonMax=d.mostCommon.length?d.mostCommon[0].doneBy:0;
+  const invitedMax=d.mostInvited.length?d.mostInvited[0].invites:0;
+  const tickMeta=e=>`${e.doneBy} of ${d.playerCount} players (${e.pctDoneReal}%) · seed estimate ${e.seedPct}%`;
+  $('dashboard').innerHTML=`
+  <div class="dash-stats">
+    <div class="dash-stat"><b>${d.playerCount}</b><span>players</span></div>
+    <div class="dash-stat"><b>${d.totalTicks}</b><span>experiences ticked</span></div>
+    <div class="dash-stat"><b>${d.totalInvites}</b><span>friend invites</span></div>
+    <div class="dash-stat"><b>${d.roomCount}</b><span>rooms</span></div>
+  </div>
+  ${d.earlyDays?'<p class="hint">Early days — with few players, counts move fast. Percentages below are real Yolo-X players; “seed estimate” is the catalog’s starting guess at how rare each experience is in the wider world.</p>':''}
+  <section class="card"><h3>🔥 Most common — ticked by most players</h3>
+    ${d.mostCommon.length?d.mostCommon.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),commonMax,e.doneBy)).join('')
+      :'<p class="hint">Nothing ticked yet — be the first. Tick experiences in Solo or claim them in a room and they will rank here.</p>'}
+  </section>
+  <section class="card"><h3>💌 Most invited — friends asking friends</h3>
+    <p class="hint">Experiences people most invite another friend to do together.</p>
+    ${d.mostInvited.length?d.mostInvited.map((e,i)=>row(e,i,`${e.invites}`,
+      `${e.invites} invite${e.invites===1?'':'s'} · ${e.invitesAccepted} accepted · ${e.invitesCompleted} done together · ticked by ${e.doneBy} (${e.pctDoneReal}%)`,
+      invitedMax,e.invites)).join('')
+      :'<p class="hint">No invites yet — invite a friend to do an experience together from any room, and the most-wanted ones will rank here.</p>'}
+  </section>
+  <section class="card"><h3>💎 Rarest in the catalog</h3>
+    <p class="hint">Highest rarity points, lowest seed estimate — the legendary end of Yolo-X.</p>
+    ${d.rarestByCatalog.map((e,i)=>row(e,i,`+${e.points}`,tickMeta(e),d.rarestByCatalog[0].points,e.points)).join('')}
+  </section>
+  <section class="card"><h3>🦄 Least ticked on Yolo-X</h3>
+    <p class="hint">Fewest players have done these so far — tick one and you are officially rare here.</p>
+    ${d.leastTicked.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),Math.max(1,commonMax),e.doneBy)).join('')}
+  </section>
+  <p class="hint">How this counts: each player counts once per experience (solo tick, room claim, or completed shared plan). Invites count every invite created, in any room. Retired experiences are excluded${d.retiredExcluded?` (${d.retiredExcluded} retired right now)`:''}. Only totals are shown — never who ticked or invited what.</p>`;
+}
 function renderLevelUp(){
   const notDone=S.catalog.filter(e=>!(S.me.done||{})[e.id]).sort((a,b)=>b.points-a.points);
   const quick=notDone.filter(e=>e.points<=9).slice(0,5), big=notDone.slice(0,8);
