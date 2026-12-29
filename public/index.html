@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yolo-X — Get together. Do the unforgettable.</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<header>
+  <div class="wordmark">Yolo<span>-X</span></div>
+  <p class="tagline">Get together. Do the unforgettable.</p>
+  <div id="meBar"></div>
+</header>
+
+<section id="auth" class="card hidden">
+  <h2>Join Yolo-X</h2>
+  <p>Pick a name and a PIN. Same name + PIN signs you back in on any phone.</p>
+  <input id="authName" placeholder="Your name" autocomplete="name">
+  <input id="authPin" placeholder="PIN (4+ digits)" inputmode="numeric" type="password">
+  <button id="authBtn" class="primary">Start</button>
+  <p class="hint">No email, no password to forget. Don't reuse a banking PIN.</p>
+</section>
+
+<nav id="tabs" class="hidden">
+  <button data-tab="together" class="active">Together</button>
+  <button data-tab="solo">Solo</button>
+  <button data-tab="levelup">Level Up</button>
+  <button data-tab="submit">Submit</button>
+  <button data-tab="owner">Owner</button>
+</nav>
+
+<main id="app" class="hidden">
+  <section id="tab-together" class="tab">
+    <div id="togetherHome"></div>
+    <div class="card">
+      <h3>Start a room with friends</h3>
+      <input id="roomName" placeholder="Room name (e.g. NYE crew)">
+      <button id="createRoom" class="primary">Create room</button>
+      <hr>
+      <input id="joinCode" placeholder="6-character room code" style="text-transform:uppercase">
+      <button id="joinRoom">Join room</button>
+    </div>
+    <div id="rooms"></div>
+  </section>
+
+  <section id="tab-solo" class="tab hidden">
+    <div id="scorePanel" class="card"></div>
+    <h3>Pick your interests — mix as many as you like</h3>
+    <div id="chips"></div>
+    <div id="deck"></div>
+  </section>
+
+  <section id="tab-levelup" class="tab hidden">
+    <h2>How to become more unique</h2>
+    <p class="hint">Ranked by rarity points gained, each tied to a real place to actually do it.</p>
+    <div id="levelup"></div>
+  </section>
+
+  <section id="tab-submit" class="tab hidden">
+    <div class="card">
+      <h3>Suggest an experience</h3>
+      <p class="hint">Every submission is reviewed before it appears anywhere. No sexual, offensive or anti-government content; suicide/self-harm, killing, sexual violence and guns/weapons are hard-blocked. The catalog stays curated to the top 100–150 rarest — only exceptional submissions are promoted.</p>
+      <input id="subTitle" placeholder="I have… (e.g. milked a camel)">
+      <select id="subCategory"></select>
+      <input id="subPlace" placeholder="Where can people do it?">
+      <button id="subBtn" class="primary">Submit for review</button>
+      <div id="mySubs"></div>
+    </div>
+  </section>
+
+  <section id="tab-owner" class="tab hidden">
+    <div class="card">
+      <h3>Owner curation</h3>
+      <p class="hint">Enter the OWNER_KEY you set when deploying. Review submissions, promote exceptional ones, retire experiences that became too common.</p>
+      <input id="ownerKey" placeholder="Owner key" type="password">
+      <button id="ownerBtn" class="primary">Unlock curation</button>
+      <div id="ownerPanel"></div>
+    </div>
+  </section>
+
+  <footer>
+    <h3>History of evolution</h3>
+    <div id="history"></div>
+    <p class="hint" id="catalogMeta"></p>
+  </footer>
+</main>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body></html>
