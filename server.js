@@ -279,7 +279,44 @@ const roomOf = id => db.rooms.find(r => r.id === id);
 const hasDone = (player, expId) => !!(player && expId && (player.done || {})[expId]);
 const hasClaimed = (playerId, expId) => !!expId && db.rooms.some(r =>
   r.claims.some(c => c.playerId === playerId && c.expId === expId));
-function publicPlayer(p) { const pts = scoreOf(p); return { id: p.id, name: p.name, points: pts, tier: tier(pts), doneCount: Object.keys(p.done || {}).length }; }
+// Achievement badges (Chips, 2026-12-29): recognition icons for breadth and
+// volume, computed from catalog experiences currently ticked/claimed
+// (player.done — solo ticks, room claims and completed shared plans all land
+// there; written-in custom claims are not catalog experiences and don't
+// count). Unselecting can lose a badge again — badges always reflect what
+// is currently crossed off.
+//   🧭 All-rounder — at least 1 crossed off from EACH category
+//   ⭐ 10+ club    — more than 10 crossed off in total (11 or more)
+// Retired experiences still count for the player who earned them (points are
+// kept on retirement), but the category list to cover is the active catalog's.
+function badgesFor(p) {
+  const byId = new Map(catalogAll().map(e => [e.id, e]));
+  const categories = [...new Set(activeCatalog().map(e => e.category))];
+  const covered = new Set();
+  let doneCount = 0;
+  for (const id of Object.keys(p.done || {})) {
+    const e = byId.get(id);
+    if (!e) continue;
+    doneCount += 1;
+    covered.add(e.category);
+  }
+  const categoriesCovered = categories.filter(c => covered.has(c)).length;
+  const badges = [];
+  if (categories.length && categoriesCovered === categories.length)
+    badges.push({ id: 'all-rounder', icon: '🧭', label: 'All-rounder',
+      description: `At least 1 experience crossed off from each of the ${categories.length} categories` });
+  if (doneCount > 10)
+    badges.push({ id: 'ten-plus', icon: '⭐', label: '10+ club',
+      description: 'More than 10 experiences crossed off in total' });
+  return { badges, doneCount, categoriesCovered, categoriesTotal: categories.length,
+    missingCategories: categories.filter(c => !covered.has(c)) };
+}
+function publicPlayer(p) {
+  const pts = scoreOf(p);
+  const { badges, doneCount, categoriesCovered, categoriesTotal } = badgesFor(p);
+  return { id: p.id, name: p.name, points: pts, tier: tier(pts),
+    doneCount, badges, categoriesCovered, categoriesTotal };
+}
 function claimPoints(claim) {
   const e = expById(claim.expId); const base = e ? e.points : (claim.points || 10);
   if (claim.verdict === 'verified') return base;
@@ -291,12 +328,14 @@ function roomView(room, me) {
   const leaderboard = members.map(p => {
     const comp = room.claims.filter(c => c.playerId === p.id).reduce((s, c) => s + claimPoints(c), 0);
     return { ...publicPlayer(p), competitionPoints: comp };
-  }).sort((a, b) => b.competitionPoints - a.competitionPoints || b.points - a.points);
+  }).sort((a, b) => b.competitionPoints - a.competitionPoints || b.points - a.points || a.name.localeCompare(b.name)); // highest points on top
   return {
     id: room.id, code: room.code, name: room.name, ownerId: room.ownerId,
     members: members.map(publicPlayer), leaderboard,
-    claims: room.claims.map(c => ({ ...c, title: c.title || (expById(c.expId) || {}).title, points: claimPoints(c),
-      playerName: (db.players.find(p => p.id === c.playerId) || {}).name })),
+    claims: room.claims.map(c => { const claimer = db.players.find(p => p.id === c.playerId);
+      return { ...c, title: c.title || (expById(c.expId) || {}).title, points: claimPoints(c),
+        playerName: claimer ? claimer.name : undefined,
+        playerBadges: claimer ? badgesFor(claimer).badges : [] }; }),
     invites: room.invites.map(i => ({ ...i, title: i.title || (expById(i.expId) || {}).title,
       fromName: (db.players.find(p => p.id === i.fromId) || {}).name,
       toName: (db.players.find(p => p.id === i.toId) || {}).name })),
@@ -357,7 +396,7 @@ function dashboardFor(doneCounts) {
   };
 }
 function stateFor(me, owner) {
-  const players = db.players.map(publicPlayer).sort((a, b) => b.points - a.points);
+  const players = db.players.map(publicPlayer).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)); // highest on top
   const doneCounts = {};
   for (const p of db.players) for (const id of Object.keys(p.done || {})) doneCounts[id] = (doneCounts[id] || 0) + 1;
   const catalog = activeCatalog().map(e => ({
@@ -374,7 +413,7 @@ function stateFor(me, owner) {
     players, playerCount: db.players.length,
     dashboard: dashboardFor(doneCounts),
     history: db.history,
-    me: me ? { ...publicPlayer(me), done: me.done || {} } : null,
+    me: me ? { ...publicPlayer(me), missingCategories: badgesFor(me).missingCategories, done: me.done || {} } : null,
     myRooms: me ? db.rooms.filter(r => r.memberIds.includes(me.id)).map(r => roomView(r, me)) : [],
     mySubmissions: me ? db.submissions.filter(s => s.playerId === me.id) : [],
   };
@@ -383,7 +422,7 @@ function stateFor(me, owner) {
       .map(s => ({ ...s, playerName: (db.players.find(p => p.id === s.playerId) || {}).name }));
     out.commonRanking = catalogAll().map(e => ({ id: e.id, title: e.title, category: e.category, points: e.points,
       doneBy: doneCounts[e.id] || 0, retired: !!db.retired[e.id] }))
-      .sort((a, b) => b.doneBy - a.doneBy);
+      .sort((a, b) => b.doneBy - a.doneBy || b.points - a.points || a.title.localeCompare(b.title));
   }
   return out;
 }

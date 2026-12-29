@@ -21,6 +21,16 @@ No Muse account, no app install.
   unselected — e.g. ticked by mistake — which removes its points and frees it
   to be selected again later. Uniqueness score +
   tier (Just Getting Started → Living Legend), where you stand among players.
+- **Badges:** recognition icons shown next to player names (room leaderboard,
+  claims, Dashboard badge holders, your own header) with a legend —
+  **🧭 All-rounder** for crossing off at least 1 experience from **each** of
+  the 11 categories, and **⭐ 10+ club** for crossing off **more than 10**
+  experiences in total (11+). Both can be held at once. They are computed
+  server-side from catalog experiences currently ticked/claimed (custom
+  written-in claims don't count; retired experiences still count for whoever
+  earned them), so unselecting can lose a badge again. Solo shows your
+  progress: categories covered X/11 with the ones still missing, and how
+  many more to join the 10+ club.
 - **Together:** create a room and share its **invite link**
   (`https://yolo-x.onrender.com/?room=CODE`, e.g. `/?room=C597FF` — the room
   card's "Copy invite link" button builds it for any domain). Friends who open
@@ -30,7 +40,7 @@ No Muse account, no app install.
   unknown code shows a clear message. Manual 6-character code entry still
   works too. Claim experiences with
   photo proof, friends vote yes/no ("done it too?") and believe/challenge the proof
-  (verified = full competition points, challenged = quarter), leaderboard. Rooms
+  (verified = full competition points, challenged = quarter), leaderboard (highest competition points on top, 🏆/🥇🥈🥉 and 👑 for #1). Rooms
   have the same checklist grouped by category: tick as many available
   experiences as you like (multi-select, with a live "N selected" summary) and
   claim them all together in one batch — one optional photo proof attaches to
