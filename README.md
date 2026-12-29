@@ -11,6 +11,18 @@ No Muse account, no app install.
 
 ## What's inside
 
+- **Landing / About first page:** first-time visitors land on a vibrant
+  kaleidoscope of unique experiences — mirrored, gently rotating
+  CSS-gradient discs with orbiting experience chips (inside a volcano,
+  touched an iceberg, skydived over the Palm, Antarctica, Burning Man and
+  more; pure CSS/emoji, no external images) — above the About blurb
+  ("Yolo-X is where friends turn 'we should do that someday' into done…"),
+  the 👥 unique-players count, and a big **Enter Yolo-X →** button. Entry
+  is remembered on that phone/browser (`localStorage`), so returning
+  visitors go straight into the app; **✨ About Yolo-X** buttons in the
+  header and footer revisit the landing any time. Room invite links
+  (`/?room=CODE`) always bypass the landing and go straight to sign-in/the
+  room. Kaleidoscope animation is disabled under `prefers-reduced-motion`.
 - **Catalog:** 132 curated experiences across 11 categories (Hosting & Social first,
   Festivals & Carnivals, Sports, Creatives, Local City — Dubai & Abu Dhabi with 25,
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).
@@ -124,8 +136,9 @@ No Muse account, no app install.
 - **Level Up:** quick wins and legendary quests ranked by points gained, each tied to
   a real place to do it.
 - **Look & feel:** vibrant sunset-volcano design (deep purple → magenta →
-  coral → gold on a rich plum base, replacing the drab navy/orange): gradient
-  hero header and logo, glowing unique-players pill, glass pill tabs, and a
+  coral → gold on a rich plum base, replacing the drab navy/orange):
+  kaleidoscope landing page, gradient hero header and logo, glowing
+  unique-players pill, glass pill tabs, and a
   distinct colour + emoji icon per category (🥂 Hosting & Social, 🎪
   Festivals & Carnivals, 🏅 Sports, 🎨 Creatives, 🌆 Local City, 🌋 Wild
   Earth, 🌊 Ocean & Ice, 🪂 Heights & Speed, 🍜 Food & Drink, 🌍 People &
@@ -169,9 +182,10 @@ No Muse account, no app install.
   regular players' state and the Dashboard contain aggregates and their own
   rooms only, never other rooms' names, codes or members.
 - **Sign-in:** name + PIN (no email). Same name + PIN on any phone signs back in.
-  The first page header shows **👥 N unique players** to everyone (signed in
-  or not) — one count per registered player, aggregate only, no names;
-  signing back in does not inflate it. The Dashboard shows the same count.
+  The landing page and the app header show **👥 N unique players** to
+  everyone (signed in or not) — one count per registered player, aggregate
+  only, no names; signing back in does not inflate it. The Dashboard shows
+  the same count.
 
 ## Stack
 
