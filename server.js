@@ -415,6 +415,9 @@ function stateFor(me, owner) {
     catalog, catalogCount: catalog.length, cap: CAP,
     categories: [...new Set(catalog.map(e => e.category))],
     players, playerCount: db.players.length,
+    // Unique users for the first-page counter: one record per registered
+    // player (name+PIN sign-in reuses the same record), aggregate only.
+    uniqueUserCount: db.players.length,
     dashboard: dashboardFor(doneCounts),
     history: db.history,
     me: me ? { ...publicPlayer(me), missingCategories: badgesFor(me).missingCategories, done: me.done || {} } : null,
@@ -509,6 +512,32 @@ const server = http.createServer(async (req, res) => {
       player.token = uid() + uid(); await save();
       return send(res, 200, { token: player.token, me: publicPlayer(player) });
     }
+    if (p === '/api/rooms/delete') {
+      // Room deletion is deliberately narrow: the app owner (correct
+      // OWNER_KEY) may delete any room, and a room's creator may delete
+      // their own room. Ordinary members and other players cannot. The
+      // exact room name must be echoed back as a server-side guard against
+      // accidental deletion, in addition to the UI's typed confirmation.
+      // Semantics: the room record is removed whole — memberships, claims
+      // (with votes/verdicts/photos), invites/shared plans, group moments,
+      // leaderboard and competition points all go with it, and its invite
+      // link/code stops working. Players themselves are untouched: solo
+      // ticks in player.done (including ticks first earned through a claim
+      // or completed shared plan in the deleted room), total points and
+      // badges are kept, because they did the experience.
+      const room = roomOf(body.roomId);
+      if (!room) return send(res, 404, { error: 'That room no longer exists — it may already have been deleted.' });
+      const isRoomCreator = !!me && room.ownerId === me.id;
+      if (!owner && !isRoomCreator)
+        return send(res, 403, { error: 'Only the Yolo-X owner or the person who created this room can delete it.' });
+      if (String(body.confirmName || '').trim() !== room.name)
+        return send(res, 400, { error: `Type the room name exactly ("${room.name}") to delete it. Nothing was deleted.` });
+      const deletedName = room.name;
+      db.rooms = db.rooms.filter(r => r.id !== room.id);
+      await save();
+      return send(res, 200, { ...stateFor(me, owner),
+        notice: `Deleted room "${deletedName}". Its claims, invites, group moments and competition points are gone; everyone's solo ticks, total points and badges were kept.` });
+    }
     if (needMe()) return;
 
     if (p === '/api/toggle-done') {
@@ -543,7 +572,7 @@ const server = http.createServer(async (req, res) => {
       // graceful no-op that just opens the room.
       const code = String(body.code || '').trim().toUpperCase();
       const room = db.rooms.find(r => r.code === code);
-      if (!room) return send(res, 404, { error: `No room with code "${code || '(blank)'}". Check the invite link or the 6 characters and try again.` });
+      if (!room) return send(res, 404, { error: `That room doesn't exist (code "${code || '(blank)'}") — it may have been deleted. Check the invite link with your friend, or ask them for a new one.` });
       const already = room.memberIds.includes(me.id);
       if (!already) room.memberIds.push(me.id);
       await save(); return send(res, 200, { ...stateFor(me, owner),

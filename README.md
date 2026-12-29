@@ -57,6 +57,17 @@ No Muse account, no app install.
   rejects any repeat active selection/claim for the same user, including
   written-in copies of catalog experiences. Unselecting a shared-plan
   completion removes your tick/claim/points; the group moment stays in history.
+  **Deleting a room:** the room's creator can delete their own room from its
+  Together card, and the app owner can delete any room from the Owner tab
+  (below) — nobody else can, enforced on the server. Deletion needs a strong
+  confirmation (type the exact room name, then confirm again; the server
+  re-checks the name). It permanently removes the room for everyone:
+  memberships, claims with votes/verdicts/photos, invites/shared plans,
+  group moments, leaderboard and competition points, and the invite
+  link/code stops working (opening it shows a friendly "may have been
+  deleted" message). Players are otherwise untouched: everyone's solo
+  ticks — including ticks first earned through a claim or completed shared
+  plan in the deleted room — total points and badges are kept.
 - **Invites:** invite a friend to do an experience together; accepted = shared plan;
   "We did it!" awards both of you and records a group moment. You cannot invite
   (or be invited) to redo an experience either of you has currently selected;
@@ -95,11 +106,17 @@ No Muse account, no app install.
   member count and full member list (👑 marks the room owner — i.e. who can
   view that room), claims/invites counts, pending/challenged claim flags,
   created date and invite link — plus **👀 Who can view which rooms**, a
-  per-player list of the rooms each player can access. View only (no
-  delete/rename). This data is only ever sent in the owner-unlocked state:
+  per-player list of the rooms each player can access. From All rooms the
+  owner can also **delete any room** (typed-name confirmation; semantics as
+  under Together above — room history and competition points go, players'
+  solo ticks/total points/badges stay). No rename. This data is only ever
+  sent in the owner-unlocked state:
   regular players' state and the Dashboard contain aggregates and their own
   rooms only, never other rooms' names, codes or members.
 - **Sign-in:** name + PIN (no email). Same name + PIN on any phone signs back in.
+  The first page header shows **👥 N unique players** to everyone (signed in
+  or not) — one count per registered player, aggregate only, no names;
+  signing back in does not inflate it. The Dashboard shows the same count.
 
 ## Stack
 
