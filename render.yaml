@@ -3,8 +3,14 @@ services:
     name: yolo-x
     runtime: node
     plan: free
-    buildCommand: ""
+    buildCommand: npm install
     startCommand: node server.js
     envVars:
       - key: OWNER_KEY
         generateValue: true
+      # Durable hosted database (free Upstash Redis) — paste both values
+      # from the Upstash console REST API section. See README.
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

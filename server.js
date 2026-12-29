@@ -1,5 +1,10 @@
 // Yolo-X standalone server — zero dependencies, Node 18+
-// Data: JSON file (DATA_DIR/db.json). See README for persistence limits on free hosts.
+// Durable storage: Upstash Redis (free tier) via its REST API when
+// UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set, so players,
+// rooms, scores, claims and photos survive Render free-plan redeploys and
+// restarts. Without those env vars it falls back to a local JSON file
+// (DATA_DIR/db.json) for local dev/testing — that file is ephemeral on
+// Render's free tier, which is exactly what the hosted database fixes.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const OWNER_KEY = process.env.OWNER_KEY || 'change-me-owner-key';
@@ -7,9 +12,29 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const CATALOG = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'catalog.json'), 'utf8'));
 const CAP = 150;
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const DB_KEY = process.env.YOLOX_DB_KEY || 'yolo-x:db:v1';
+const RETRY_MS = Math.max(250, +process.env.YOLOX_STORAGE_RETRY_MS || 15000);
+// Both env vars set -> hosted DB. Neither -> local file. Exactly one ->
+// misconfiguration: fail closed with a clear error rather than silently
+// falling back to ephemeral storage and losing data on the next redeploy.
+const STORAGE_MODE = UPSTASH_URL && UPSTASH_TOKEN ? 'upstash'
+  : (!UPSTASH_URL && !UPSTASH_TOKEN ? 'file' : 'misconfigured');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-let db;
+let db = null;               // entire app state, loaded before API serves
+let storageReady = false;    // API returns 503 until state is loaded
+let storageError = null;     // last load/config error (never contains secrets)
+let rev = 0;                 // monotonic revision of in-memory state
+let lastSavedRev = 0;        // highest revision confirmed durable
+let lastSavedAt = null;
+let lastSaveError = null;
+let pendingSave = null;      // newest snapshot awaiting write (coalesced)
+let flushing = false;
+let saveWaiters = [];        // {rev, resolve, reject} awaiting durability
+let retryTimer = null;
+
 function seed() {
   return {
     players: [], // {id,name,pinHash,token,done:{expId:true},createdAt}
@@ -22,11 +47,184 @@ function seed() {
       { at: '2026-12-29', text: 'Festivals & Carnivals, Sports, Creatives and Hosting & Social added — catalog reached 107.' },
       { at: '2026-12-29', text: 'Curation began: catalog capped at the top 100–150 rarest; most-common experiences can retire.' },
       { at: '2026-12-29', text: 'Local City — Dubai & Abu Dhabi added with 25 experiences. Catalog: 132.' },
+      { at: '2026-12-29', text: 'Data moved to a durable hosted database — players, rooms and scores now survive redeploys.' },
     ],
   };
 }
-try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { db = seed(); save(); }
-function save() { fs.writeFileSync(DB_FILE, JSON.stringify(db)); }
+function validDb(x) {
+  return !!x && Array.isArray(x.players) && Array.isArray(x.rooms) &&
+    Array.isArray(x.submissions) && Array.isArray(x.promoted) &&
+    Array.isArray(x.history) && x.retired && typeof x.retired === 'object';
+}
+// Stored form is an envelope {rev, savedAt, db}; a plain db object (older
+// local file) is accepted as revision 0 so existing local data migrates.
+function parseStored(raw, source) {
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { throw new Error(`Stored Yolo-X data in ${source} is not valid JSON — refusing to overwrite it.`); }
+  if (parsed && validDb(parsed.db)) return { rev: +parsed.rev || 0, db: parsed.db };
+  if (validDb(parsed)) return { rev: 0, db: parsed };
+  throw new Error(`Stored Yolo-X data in ${source} has an unexpected shape — refusing to overwrite it.`);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function redisCommand(args) {
+  let res;
+  try {
+    res = await fetch(UPSTASH_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${UPSTASH_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (e) { throw new Error(`Cannot reach Upstash Redis (${e.name === 'TimeoutError' ? 'timed out' : e.message}).`); }
+  let data = null;
+  try { data = await res.json(); } catch { /* handled below */ }
+  if (!res.ok || !data || data.error) {
+    const detail = data && data.error ? String(data.error).slice(0, 200) : `HTTP ${res.status}`;
+    throw new Error(`Upstash Redis error: ${detail}${res.status === 401 ? ' — check UPSTASH_REDIS_REST_TOKEN (use the standard Token, not the Read-Only Token).' : ''}`);
+  }
+  return data.result;
+}
+// Atomic compare-and-set: never overwrite a newer revision written by
+// another instance, and never overwrite corrupt/unexpected stored data.
+const CAS_SCRIPT = `
+local cur = redis.call('GET', KEYS[1])
+if cur then
+  local ok, env = pcall(cjson.decode, cur)
+  if not ok or type(env) ~= 'table' or type(env.db) ~= 'table' then return -1 end
+  if tonumber(env.rev or 0) > tonumber(ARGV[1]) then return 0 end
+end
+redis.call('SET', KEYS[1], ARGV[2])
+return 1`;
+async function writeSnapshot(snap) {
+  if (STORAGE_MODE === 'file') {
+    const tmp = DB_FILE + '.tmp';
+    fs.writeFileSync(tmp, snap.payload);
+    fs.renameSync(tmp, DB_FILE); // atomic replace
+    return;
+  }
+  let result;
+  try {
+    result = await redisCommand(['EVAL', CAS_SCRIPT, '1', DB_KEY, String(snap.rev), snap.payload]);
+  } catch (e) {
+    // A read-only token or scripting restriction surfaces here; retrying the
+    // same write a few times covers transient network/5xx blips.
+    let lastErr = e;
+    for (const wait of [300, 900]) {
+      await sleep(wait);
+      try { result = await redisCommand(['EVAL', CAS_SCRIPT, '1', DB_KEY, String(snap.rev), snap.payload]); lastErr = null; break; }
+      catch (e2) { lastErr = e2; }
+    }
+    if (lastErr) throw lastErr;
+  }
+  if (result === 0) { const e = new Error('A newer copy of Yolo-X data exists in the database (another instance saved first). Reloaded the database copy; please retry your last action.'); e.code = 'STORAGE_CONFLICT'; e.status = 503; throw e; }
+  if (result !== 1) throw new Error('Stored Yolo-X data in Upstash Redis is corrupt or unexpected — refusing to overwrite it. Check the database key in the Upstash console.');
+}
+// save() snapshots state, coalesces bursts into the newest snapshot, and
+// resolves only once that revision (or a newer one) is durable. Writes are
+// serialized, so concurrent mutations cannot interleave or clobber. On
+// failure the snapshot stays queued and retries in the background — state
+// is kept in memory, never silently dropped or wiped.
+function save() {
+  if (!db) return Promise.reject(new Error('Storage is not loaded yet.'));
+  rev += 1;
+  pendingSave = { rev, payload: JSON.stringify({ rev, savedAt: new Date().toISOString(), db }) };
+  const done = new Promise((resolve, reject) => saveWaiters.push({ rev, resolve, reject }));
+  flushSaves();
+  return done;
+}
+async function flushSaves() {
+  if (flushing) return;
+  flushing = true;
+  try {
+    while (pendingSave) {
+      const snap = pendingSave; pendingSave = null;
+      try {
+        await writeSnapshot(snap);
+        lastSavedRev = Math.max(lastSavedRev, snap.rev);
+        lastSavedAt = new Date().toISOString();
+        lastSaveError = null;
+        const ready = saveWaiters.filter(w => w.rev <= snap.rev);
+        saveWaiters = saveWaiters.filter(w => w.rev > snap.rev);
+        ready.forEach(w => w.resolve());
+      } catch (err) {
+        lastSaveError = err.message;
+        console.error(`[storage] Save of revision ${snap.rev} failed: ${err.message}`);
+        if (err.code === 'STORAGE_CONFLICT') {
+          // Another instance won. Discard stale local snapshots, reload the
+          // durable copy, and tell callers to retry against fresh state.
+          pendingSave = null;
+          const waiters = saveWaiters; saveWaiters = [];
+          try { await loadState(); } catch (e) { storageReady = false; storageError = e.message; scheduleStorageRetry(); }
+          waiters.forEach(w => w.reject(err));
+          break;
+        }
+        if (!pendingSave) pendingSave = snap; // keep newest for background retry
+        const failed = saveWaiters.filter(w => w.rev <= snap.rev);
+        saveWaiters = saveWaiters.filter(w => w.rev > snap.rev);
+        failed.forEach(w => { const e = new Error(`Could not save to the database: ${err.message} Your change is kept and saving will retry automatically — please wait a moment and refresh.`); e.status = 503; w.reject(e); });
+        scheduleSaveRetry();
+        break;
+      }
+    }
+  } finally { flushing = false; }
+}
+function scheduleSaveRetry() {
+  if (retryTimer) return;
+  retryTimer = setTimeout(() => { retryTimer = null; flushSaves(); }, RETRY_MS);
+  if (retryTimer.unref) retryTimer.unref();
+}
+async function loadState() {
+  storageReady = false; // flips true only after load (+ seed save) completes
+  if (STORAGE_MODE === 'file') {
+    if (fs.existsSync(DB_FILE)) {
+      const raw = fs.readFileSync(DB_FILE, 'utf8');
+      try {
+        const stored = parseStored(raw, DB_FILE);
+        db = stored.db; rev = stored.rev;
+      } catch (e) {
+        const backup = `${DB_FILE}.corrupt-${Date.now()}`;
+        fs.renameSync(DB_FILE, backup); // preserved, never silently wiped
+        console.error(`[storage] ${e.message} Original preserved at ${backup}; starting fresh locally.`);
+        db = seed(); rev = 0;
+      }
+    } else { db = seed(); rev = 0; }
+    storageError = null; lastSavedRev = rev;
+    if (rev === 0) await save(); // persist seed / migrated legacy file
+    storageReady = true;
+    console.log('[storage] Local JSON file mode (no Upstash env vars). Fine for local dev; on Render free tier this file is wiped on redeploy — set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for durable data.');
+    return;
+  }
+  const raw = await redisCommand(['GET', DB_KEY]);
+  if (raw === null || raw === undefined) {
+    db = seed(); rev = 0;
+  } else {
+    const stored = parseStored(String(raw), 'Upstash Redis');
+    db = stored.db; rev = stored.rev;
+  }
+  storageError = null; lastSavedRev = rev;
+  if (rev === 0) await save(); // first run: persist the seed durably
+  storageReady = true;
+  console.log(`[storage] Upstash Redis durable mode: loaded revision ${rev} (${db.players.length} players, ${db.rooms.length} rooms). Data survives redeploys/restarts.`);
+}
+function scheduleStorageRetry() {
+  if (retryTimer || STORAGE_MODE === 'misconfigured') return;
+  retryTimer = setTimeout(() => { retryTimer = null; initStorage(); }, RETRY_MS);
+  if (retryTimer.unref) retryTimer.unref();
+}
+async function initStorage() {
+  if (STORAGE_MODE === 'misconfigured') {
+    storageReady = false;
+    storageError = `Storage misconfigured: ${UPSTASH_URL ? 'UPSTASH_REDIS_REST_TOKEN' : 'UPSTASH_REDIS_REST_URL'} is missing. Set BOTH Upstash env vars in Render (Environment), or neither for local file mode. Refusing to fall back to ephemeral storage.`;
+    console.error(`[storage] ${storageError}`);
+    return;
+  }
+  try { await loadState(); }
+  catch (e) {
+    storageReady = false; storageError = e.message;
+    console.error(`[storage] Could not load Yolo-X data: ${e.message} API will return 503 and retry every ${Math.round(RETRY_MS / 1000)}s. Existing database data has NOT been overwritten.`);
+    scheduleStorageRetry();
+  }
+}
 const uid = () => crypto.randomBytes(8).toString('hex');
 const hash = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const catalogAll = () => CATALOG.concat(db.promoted);
@@ -149,6 +347,14 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
       return fs.createReadStream(fp).pipe(res);
     }
+    if (p === '/api/health') return send(res, storageReady ? 200 : 503, {
+      ok: storageReady, storage: STORAGE_MODE, ready: storageReady,
+      revision: rev, lastSavedRevision: lastSavedRev, pendingSave: !!pendingSave || lastSavedRev < rev,
+      lastSavedAt, lastSaveError, storageError,
+      players: storageReady ? db.players.length : null,
+      rooms: storageReady ? db.rooms.length : null,
+    });
+    if (!storageReady) return send(res, 503, { error: `Yolo-X storage is not ready: ${storageError || 'still loading data.'} Please try again in a moment.` });
     const body = req.method === 'POST' ? await readBody(req) : {};
     const me = auth(req), owner = isOwner(req);
     const needMe = () => { if (!me) { send(res, 401, { error: 'Sign in first (name + PIN).' }); return true; } return false; };
@@ -165,7 +371,7 @@ const server = http.createServer(async (req, res) => {
         player = { id: uid(), name, pinHash: hash(pin), done: {}, createdAt: Date.now() };
         db.players.push(player);
       }
-      player.token = uid() + uid(); save();
+      player.token = uid() + uid(); await save();
       return send(res, 200, { token: player.token, me: publicPlayer(player) });
     }
     if (needMe()) return;
@@ -181,26 +387,26 @@ const server = http.createServer(async (req, res) => {
           return send(res, 409, { error: `"${e.title}" is not ticked, so there is nothing to unselect.` });
         delete me.done[e.id];
         for (const r of db.rooms) r.claims = r.claims.filter(c => !(c.playerId === me.id && c.expId === e.id));
-        save(); return send(res, 200, { ...stateFor(me, owner),
+        await save(); return send(res, 200, { ...stateFor(me, owner),
           notice: `Unselected "${e.title}" — its points are removed. You can select it again later.` });
       }
       if (hasDone(me, e.id) || hasClaimed(me.id, e.id))
         return send(res, 409, { error: `You have already selected "${e.title}" — unselect it first if you want to pick it again.` });
       me.done[e.id] = true;
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/create') {
       const name = String(body.name || 'Our room').trim().slice(0, 60) || 'Our room';
       if (moderate(name).verdict !== 'ok') return send(res, 400, { error: 'That room name does not fit Yolo-X guidelines.' });
       let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.rooms.some(r => r.code === code));
       const room = { id: uid(), code, name, ownerId: me.id, memberIds: [me.id], claims: [], invites: [], createdAt: Date.now() };
-      db.rooms.push(room); save(); return send(res, 200, stateFor(me, owner));
+      db.rooms.push(room); await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/join') {
       const room = db.rooms.find(r => r.code === String(body.code || '').trim().toUpperCase());
       if (!room) return send(res, 404, { error: 'No room with that code. Check the 6 characters.' });
       if (!room.memberIds.includes(me.id)) room.memberIds.push(me.id);
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     // Room-scoped actions
     const room = roomOf(body.roomId);
@@ -234,7 +440,7 @@ const server = http.createServer(async (req, res) => {
       room.claims.unshift({ id: uid(), playerId: me.id, expId, title, points, photo,
         verdict: photo ? 'pending' : 'pending', votes: {}, verdicts: {}, createdAt: Date.now() });
       if (expId) { me.done = me.done || {}; me.done[expId] = true; }
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/unclaim') {
       // Withdraw own claim (challenged, mistaken, or any state): removes the
@@ -250,14 +456,14 @@ const server = http.createServer(async (req, res) => {
       const title = claim.title || (expById(claim.expId) || {}).title || 'that experience';
       room.claims = room.claims.filter(c => c.id !== claim.id);
       if (claim.expId) { me.done = me.done || {}; delete me.done[claim.expId]; }
-      save(); return send(res, 200, { ...stateFor(me, owner),
+      await save(); return send(res, 200, { ...stateFor(me, owner),
         notice: `Unselected "${title}" — claim and its points removed. You can select it again later.` });
     }
     if (p === '/api/rooms/vote') { // yes/no: have you done it too / believe the claim context
       if (needRoom()) return;
       const claim = room.claims.find(c => c.id === body.claimId); if (!claim) return send(res, 404, { error: 'Claim not found.' });
       claim.votes[me.id] = body.yes ? 'yes' : 'no';
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/verdict') { // believe / challenge photo proof
       if (needRoom()) return;
@@ -267,7 +473,7 @@ const server = http.createServer(async (req, res) => {
       const vals = Object.values(claim.verdicts);
       const believes = vals.filter(v => v === 'believe').length, challenges = vals.filter(v => v === 'challenge').length;
       claim.verdict = challenges > believes ? 'challenged' : (believes > 0 ? 'verified' : 'pending');
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/invite') {
       if (needRoom()) return;
@@ -283,7 +489,7 @@ const server = http.createServer(async (req, res) => {
           ((i.fromId === me.id && i.toId === to.id) || (i.fromId === to.id && i.toId === me.id))))
         return send(res, 409, { error: `You already have a live invite with ${to.name} for "${exp.title}".` });
       room.invites.unshift({ id: uid(), fromId: me.id, toId: to.id, expId: body.expId, status: 'pending', createdAt: Date.now() });
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/invite-respond') {
       if (needRoom()) return;
@@ -292,7 +498,7 @@ const server = http.createServer(async (req, res) => {
       if (body.action === 'accept' && inv.toId === me.id) {
         // Selected it since the invite arrived? No double selection.
         if (hasDone(me, inv.expId) || hasClaimed(me.id, inv.expId)) {
-          inv.status = 'declined'; save();
+          inv.status = 'declined'; await save();
           return send(res, 409, { error: 'You have already selected that experience, so this invite has been closed — unselect it first if you want to do it together.' });
         }
         inv.status = 'accepted'; // becomes a shared plan
@@ -309,7 +515,7 @@ const server = http.createServer(async (req, res) => {
             verdict: 'verified', votes: {}, verdicts: {}, fromPlan: inv.id, createdAt: Date.now() });
         }
       } else return send(res, 400, { error: 'That action is not available for this invite.' });
-      save(); return send(res, 200, stateFor(me, owner));
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/submit') {
       const title = String(body.title || '').trim().slice(0, 90);
@@ -322,7 +528,7 @@ const server = http.createServer(async (req, res) => {
         : 'That experience cannot be added to Yolo-X. No suicide/self-harm, killing, sexual violence, guns/weapons or similar content.' });
       db.submissions.unshift({ id: uid(), playerId: me.id, title, category, place,
         status: m.verdict === 'held' ? 'held' : 'pending', createdAt: Date.now() });
-      save();
+      await save();
       return send(res, 200, { ...stateFor(me, owner), notice: m.verdict === 'held'
         ? 'Held for owner review — the wording tripped our appropriateness screen.'
         : 'Submitted for owner review. Approved experiences live in your profile/rooms; only exceptional ones join the curated catalog.' });
@@ -341,18 +547,28 @@ const server = http.createServer(async (req, res) => {
           s.status = 'promoted';
           db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${s.title}" promoted into the curated catalog (${activeCatalog().length} experiences).` });
         } else return send(res, 400, { error: 'Unknown action.' });
-        save(); return send(res, 200, stateFor(me, owner));
+        await save(); return send(res, 200, stateFor(me, owner));
       }
       if (p === '/api/admin/retire') {
         const e = expById(body.expId); if (!e) return send(res, 404, { error: 'Experience not found.' });
         if (body.retire) { db.retired[e.id] = true; db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${e.title}" retired — too common now. Earned points kept. Catalog: ${activeCatalog().length}.` }); }
         else { delete db.retired[e.id]; db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${e.title}" restored to the catalog (${activeCatalog().length} experiences).` }); }
-        save(); return send(res, 200, stateFor(me, owner));
+        await save(); return send(res, 200, stateFor(me, owner));
       }
     }
     return send(res, 404, { error: 'Unknown endpoint.' });
   } catch (err) {
-    return send(res, 500, { error: String(err.message || err) });
+    return send(res, err.status || 500, { error: String(err.message || err) });
   }
 });
-server.listen(PORT, () => console.log(`Yolo-X running on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Yolo-X running on http://localhost:${PORT} (storage: ${STORAGE_MODE})`));
+initStorage();
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, async () => {
+    console.log(`[storage] ${signal} received — flushing pending save before exit.`);
+    const deadline = Date.now() + 4000;
+    while ((pendingSave || flushing) && Date.now() < deadline) { flushSaves(); await sleep(100); }
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 1000).unref();
+  });
+}

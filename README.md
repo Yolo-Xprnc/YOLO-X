@@ -53,39 +53,108 @@ No Muse account, no app install.
 ## Stack
 
 Node.js (18+) with **zero dependencies and no build step** — `server.js` serves the
-API and the mobile-first frontend in `public/`. Data is a JSON file
-(`data/db.json`, or `$DATA_DIR/db.json`).
+API and the mobile-first frontend in `public/`.
+
+**Durable data:** when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+are set, all app state (players, rooms, scores, claims, photos, submissions,
+curation, history) is stored in a free hosted Upstash Redis database via its
+REST API — loaded on startup and saved on every change — so it **survives
+Render free-plan redeploys and restarts**. Without those env vars it falls
+back to a local JSON file (`data/db.json`, or `$DATA_DIR/db.json`) for local
+dev/testing; that file is ephemeral on Render's free tier. If exactly one of
+the two env vars is set, the app refuses to serve the API (503 with a clear
+message) instead of silently falling back to storage that would be wiped.
 
 ## Run locally
 
 ```bash
 OWNER_KEY=pick-a-secret node server.js
 # open http://localhost:3000
+# (local JSON file storage; add the two UPSTASH_ env vars to use the hosted DB)
 ```
 
-## Deploy free — Render (recommended, ~5 minutes)
+## Deploy free — Render + Upstash (durable data, ~10 minutes)
+
+Render's free tier wipes its filesystem on every redeploy/restart, so Yolo-X
+keeps its data in a free hosted database instead. Do the database first, then
+the app, then connect them with two environment variables.
+
+### 1. Create the free database (Upstash, ~3 minutes, phone-friendly)
+
+1. Go to **console.upstash.com** and sign up (GitHub, Google, or email).
+   The free plan needs no credit card.
+2. Tap **Create Database**. Name it `yolo-x`, pick the **Free** plan, choose
+   a region near you/your Render service (any region works), and create it.
+3. Open the database and find the **REST API** section. You will copy two
+   values from there in step 3 below:
+   - the **HTTPS endpoint** (looks like `https://something.upstash.io`)
+   - the **Token** — the standard one, **not** the Read-Only Token
+     (Yolo-X needs to write). Treat the token like a password: never put it
+     in GitHub, WhatsApp, or a chat with anyone.
+
+### 2. Put the app on Render
 
 1. Put this folder in a GitHub repo (private is fine):
    create a repo, upload these files (or `git init && git add . && git commit && git push`).
 2. Go to **render.com** → sign up (free) → **New → Web Service** → connect the repo.
-3. Settings: Runtime **Node**, Build command *(leave empty)*, Start command `node server.js`, Instance type **Free**.
-   (If Render detects `render.yaml`, accept the Blueprint instead — it sets all this up.)
-4. In **Environment**, add `OWNER_KEY` = a long secret only you know.
-   This unlocks the Owner curation tab in the app. Don't share it.
-5. Deploy. Render gives you a link like `https://yolo-x.onrender.com` — that's the
-   link to send friends on WhatsApp. They open it, pick name + PIN, join your room
-   with its 6-character code.
+3. Settings: Runtime **Node**, Build command `npm install`,
+   Start command `node server.js`, Instance type **Free**.
+   (If Render detects `render.yaml`, accept the Blueprint instead — it sets
+   this up and prompts for the environment variables below.)
 
-Alternatives that work the same way (start command `node server.js`, set `OWNER_KEY`):
-**Railway** (railway.app), **Fly.io**, any small VPS. Netlify/Vercel static hosting
-alone will *not* work — Yolo-X needs the Node server for rooms and data.
+### 3. Connect them (Render environment variables)
+
+In Render, open your Yolo-X service → **Environment** → **Add Environment
+Variable**, and add exactly these three (names must match character for
+character):
+
+| Name | Value |
+| --- | --- |
+| `OWNER_KEY` | A long secret only you know — unlocks Owner curation in the app |
+| `UPSTASH_REDIS_REST_URL` | The HTTPS endpoint copied from Upstash's REST API section |
+| `UPSTASH_REDIS_REST_TOKEN` | The standard Token copied from Upstash's REST API section |
+
+Save — Render redeploys automatically. **Do not send the token to Muse or
+anyone else; paste it only into Render.**
+
+### 4. Verify persistence (2 minutes, worth it)
+
+1. Open your `https://yolo-x.onrender.com` link, sign in, create a room,
+   tick an experience.
+2. Open `https://yolo-x.onrender.com/api/health` — it should say
+   `"storage":"upstash","ready":true` with your player/room counts.
+3. In Render, tap **Manual Deploy → Deploy latest commit** (this is what
+   used to wipe everything). When it is Live again, refresh Yolo-X and sign
+   in with the same name + PIN: your room, ticks and scores are still there.
+   That is the fix working. (First load after idle can still take
+   ~30–60 seconds while the free service wakes — that is Render sleeping,
+   not data loss.)
+
+If `/api/health` says `"storage":"file"`, the Upstash env vars are not set
+on Render yet. If it says `"storage":"misconfigured"`, exactly one of the
+two is set — check the names in the table above. Render's **Logs** tab also
+prints a `[storage]` line at startup saying which mode loaded and how many
+players/rooms it found.
+
+Alternatives that work the same way (start command `node server.js`, set the
+same three env vars): **Railway** (railway.app), **Fly.io**, any small VPS.
+Netlify/Vercel static hosting alone will *not* work — Yolo-X needs the Node
+server for rooms and data.
 
 ## Honest limits (friends-test scale)
 
-- **Free-host storage is ephemeral.** On Render's free tier the filesystem resets on
-  redeploy/restart, so `db.json` (players, rooms, photos) can be wiped. Fine for a
-  first friends test; before real launch, attach a persistent disk (Render paid disk
-  with `DATA_DIR` pointing at it) or move data to a hosted database.
+- **Data durability depends on the Upstash env vars being set.** With them,
+  state lives in Upstash Redis and survives Render redeploys/restarts.
+  Without them (local file mode) Render's free filesystem resets on redeploy
+  and data is wiped — check `/api/health` shows `"storage":"upstash"`.
+  Upstash free tier (at time of writing): 1 database, 250 MB data,
+  500K commands/month, 10 GB bandwidth/month — far beyond dozens of friends
+  (each change is one save). Free databases may be archived after long
+  inactivity (Upstash emails warnings first); open the app now and then.
+  The whole state is one JSON document, so extremely photo-heavy use will
+  eventually want object storage (S3/Cloudinary) and a real database schema
+  before public launch. Saves are serialized with revision checks, sized
+  for a single app instance (Render free tier) and dozens of friends.
 - **Free tier sleeps.** First visit after idle can take ~30–60 seconds to wake.
 - **PIN sign-in is lightweight**, not bank-grade auth. Good for friends; add proper
   accounts (email/OAuth) before public launch. Tell friends not to reuse a banking PIN.
@@ -98,7 +167,7 @@ alone will *not* work — Yolo-X needs the Node server for rooms and data.
 
 ## Files
 
-- `server.js` — API, moderation, curation, static hosting
+- `server.js` — API, moderation, curation, static hosting, durable storage (Upstash Redis REST + local-file fallback)
 - `public/` — mobile-first frontend (`index.html`, `styles.css`, `app.js`)
 - `data/catalog.json` — the 132-experience curated catalog
 - `render.yaml` — one-click Render blueprint
