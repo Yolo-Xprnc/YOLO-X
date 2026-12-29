@@ -5,7 +5,12 @@
   "category": "Hosting & Social",
   "place": "Your home — ticketed or friends-only table",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Pick a date, set a menu you can cook calmly, invite 8–12 people and charge a contribution or make it friends-only. A theme, one signature dish and a seating plan turn dinner into a supper club — take the group photo for proof.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+supper+club+Your+home+%E2%80%94+ticketed+or+friends-only+table+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-women-s-night",
@@ -13,7 +18,12 @@
   "category": "Hosting & Social",
   "place": "Home, rooftop or a private room",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+women%27s+night+Home%2C+rooftop+or+a+private+room+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-dinner-party-for-10",
@@ -21,7 +31,12 @@
   "category": "Hosting & Social",
   "place": "Home with a long table",
   "points": 7,
-  "seedPct": 15.4
+  "seedPct": 15.4,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+dinner+party+for+10%2B+Home+with+a+long+table+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-themed-party",
@@ -29,7 +44,12 @@
   "category": "Hosting & Social",
   "place": "Costumes, era or cuisine theme",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+themed+party+Costumes%2C+era+or+cuisine+theme+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-book-club",
@@ -37,7 +57,12 @@
   "category": "Hosting & Social",
   "place": "Home or café, monthly",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+book+club+Home+or+caf%C3%A9%2C+monthly+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-games-night",
@@ -45,7 +70,12 @@
   "category": "Hosting & Social",
   "place": "Board games / cards tournament",
   "points": 5,
-  "seedPct": 23.0
+  "seedPct": 23.0,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+games+night+Board+games+%2F+cards+tournament+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-rooftop-or-pool-party",
@@ -53,7 +83,12 @@
   "category": "Hosting & Social",
   "place": "Rooftop, pool deck or beach house",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+rooftop+or+pool+party+Rooftop%2C+pool+deck+or+beach+house+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-charity-fundraiser",
@@ -61,7 +96,12 @@
   "category": "Hosting & Social",
   "place": "Home gala or community hall",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Pick a cause, set a target, invite generously and make donating effortless (link/QR code on the night). A home gala, auction of promises or ticketed dinner works; thank donors publicly and share the total raised.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+charity+fundraiser+Home+gala+or+community+hall+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-travellers-or-strangers-for-dinner",
@@ -69,7 +109,12 @@
   "category": "Hosting & Social",
   "place": "Home — through a supper-club platform",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+travellers+or+strangers+for+dinner+Home+%E2%80%94+through+a+supper-club+platform+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-party-for-50-people",
@@ -77,7 +122,12 @@
   "category": "Hosting & Social",
   "place": "Garden, hall or rented venue",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+party+for+50%2B+people+Garden%2C+hall+or+rented+venue+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-murder-mystery-night",
@@ -85,7 +135,12 @@
   "category": "Hosting & Social",
   "place": "Home with character cards",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+murder+mystery+night+Home+with+character+cards+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-an-international-table",
@@ -93,7 +148,12 @@
   "category": "Hosting & Social",
   "place": "Guests each bring a dish from a country",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+an+international+table+Guests+each+bring+a+dish+from+a+country+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-movie-night-under-the-stars",
@@ -101,7 +161,12 @@
   "category": "Hosting & Social",
   "place": "Garden / rooftop projector",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+movie+night+under+the+stars+Garden+%2F+rooftop+projector+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-brunch-club",
@@ -109,7 +174,12 @@
   "category": "Hosting & Social",
   "place": "Home, rotating hosts",
   "points": 5,
-  "seedPct": 23.0
+  "seedPct": 23.0,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+brunch+club+Home%2C+rotating+hosts+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-festive-feast",
@@ -117,7 +187,12 @@
   "category": "Hosting & Social",
   "place": "Diwali, Eid, Christmas or New Year table",
   "points": 7,
-  "seedPct": 15.4
+  "seedPct": 15.4,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+festive+feast+Diwali%2C+Eid%2C+Christmas+or+New+Year+table+booking+tickets+official"
+  }
  },
  {
   "id": "hosted-a-cooking-party-where-guests-cook",
@@ -125,7 +200,12 @@
   "category": "Hosting & Social",
   "place": "Home kitchen, everyone cooks a course",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Pick a date, invite a guest list you can actually host well, and plan one memorable element (theme, signature dish or game). Photograph the table/group for proof — hosting counts when people actually show up.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Hosted+a+cooking+party+where+guests+cook+Home+kitchen%2C+everyone+cooks+a+course+booking+tickets+official"
+  }
  },
  {
   "id": "danced-at-mardi-gras",
@@ -133,7 +213,12 @@
   "category": "Festivals & Carnivals",
   "place": "New Orleans, USA",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Go to New Orleans for Mardi Gras season, book hotels months ahead, and pick parades rather than only Bourbon Street. Costumes are normal, beads fly — wear comfortable shoes and plan how you get home after road closures.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Danced+at+Mardi+Gras+New+Orleans%2C+USA+booking+tickets+official"
+  }
  },
  {
   "id": "been-to-glastonbury-festival",
@@ -141,7 +226,12 @@
   "category": "Festivals & Carnivals",
   "place": "Somerset, England",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Register in advance, then be ready the minute tickets go on sale — they sell out fast and are only sold via the official channel. Budget for camping gear, mud-proof boots and coach/train travel to Somerset.",
+  "link": {
+   "label": "Glastonbury — official ticket info",
+   "url": "https://www.glastonburyfestivals.co.uk/news/glastonbury-2027-ticket-information-confirmed/"
+  }
  },
  {
   "id": "samba-d-at-rio-carnival",
@@ -149,7 +239,12 @@
   "category": "Festivals & Carnivals",
   "place": "Rio de Janeiro, Brazil",
   "points": 15,
-  "seedPct": 3.2
+  "seedPct": 3.2,
+  "hint": "Book Rio Carnival early: Sambadrome parade tickets (or join a samba school wing to actually parade in costume) plus hotels sell out months ahead. Street blocos are free; keep valuables minimal and plan transport home at night.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Samba%27d+at+Rio+Carnival+Rio+de+Janeiro%2C+Brazil+booking+tickets+official"
+  }
  },
  {
   "id": "worn-a-mask-at-venice-carnival",
@@ -157,7 +252,12 @@
   "category": "Festivals & Carnivals",
   "place": "Venice, Italy",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Go to Venice during Carnival (around February), buy/rent a mask locally and book hotels early. Costume balls are ticketed and pricey; the street spectacle in St Mark’s Square is free and best early morning.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Worn+a+mask+at+Venice+Carnival+Venice%2C+Italy+booking+tickets+official"
+  }
  },
  {
   "id": "jumped-up-at-notting-hill-carnival",
@@ -165,7 +265,12 @@
   "category": "Festivals & Carnivals",
   "place": "London, England",
   "points": 10,
-  "seedPct": 8.5
+  "seedPct": 8.5,
+  "hint": "Head to Notting Hill, London on the August bank-holiday weekend; follow a sound system or steel band and jump up behind it. Travel by Tube, expect road closures and crowds, and agree a meeting point with friends.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Jumped+up+at+Notting+Hill+Carnival+London%2C+England+booking+tickets+official"
+  }
  },
  {
   "id": "played-holi-in-india",
@@ -173,7 +278,12 @@
   "category": "Festivals & Carnivals",
   "place": "Mathura / Vrindavan, India",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Be in Mathura/Vrindavan or another Indian city for Holi (March), wear white clothes you do not mind ruining, oil your skin/hair first and protect eyes/ears. Play with people you trust and use natural colours where possible.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Played+Holi+in+India+Mathura+%2F+Vrindavan%2C+India+booking+tickets+official"
+  }
  },
  {
   "id": "got-soaked-at-songkran",
@@ -181,7 +291,12 @@
   "category": "Festivals & Carnivals",
   "place": "Bangkok / Chiang Mai, Thailand",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Be in Bangkok or Chiang Mai for Songkran (mid-April), buy a water gun and waterproof phone pouch, and expect to get drenched. Dress respectfully for temples, and keep passport/money sealed and dry.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Got+soaked+at+Songkran+Bangkok+%2F+Chiang+Mai%2C+Thailand+booking+tickets+official"
+  }
  },
  {
   "id": "celebrated-d-a-de-los-muertos",
@@ -189,7 +304,12 @@
   "category": "Festivals & Carnivals",
   "place": "Oaxaca, Mexico",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Travel to Oaxaca, Mexico for 1–2 November; book hotels early and join cemetery visits and comparsas respectfully with a local guide. It is a family remembrance, not a costume party — ask before photographing altars or people.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Celebrated+D%C3%ADa+de+los+Muertos+Oaxaca%2C+Mexico+booking+tickets+official"
+  }
  },
  {
   "id": "raised-a-stein-at-oktoberfest",
@@ -197,7 +317,12 @@
   "category": "Festivals & Carnivals",
   "place": "Munich, Germany",
   "points": 10,
-  "seedPct": 8.5
+  "seedPct": 8.5,
+  "hint": "Book Munich hotels early for late September/early October; tent tables for groups reserve out, but small groups can often find seats by arriving early on weekdays. Cash/card, ID and patience for queues help.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Raised+a+stein+at+Oktoberfest+Munich%2C+Germany+booking+tickets+official"
+  }
  },
  {
   "id": "threw-tomatoes-at-la-tomatina",
@@ -205,7 +330,12 @@
   "category": "Festivals & Carnivals",
   "place": "Buñol, Spain",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Book official La Tomatina entry for Buñol (last Wednesday in August) plus transport from Valencia; entry is capped and sells out. Wear clothes/shoes you will throw away, bring goggles, and protect your phone in a waterproof pouch.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Threw+tomatoes+at+La+Tomatina+Bu%C3%B1ol%2C+Spain+booking+tickets+official"
+  }
  },
  {
   "id": "been-to-burning-man",
@@ -213,7 +343,12 @@
   "category": "Festivals & Carnivals",
   "place": "Black Rock Desert, Nevada, USA",
   "points": 16,
-  "seedPct": 2.6
+  "seedPct": 2.6,
+  "hint": "Tickets sell in staged sales via the official Burning Man site and sell out; you also need a vehicle pass, camp plan and serious desert self-reliance (water, shade, bike, leave-no-trace). Join a camp if it is your first burn and budget well beyond the ticket.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Been+to+Burning+Man+Black+Rock+Desert%2C+Nevada%2C+USA+booking+tickets+official"
+  }
  },
  {
   "id": "seen-the-harbin-ice-festival",
@@ -221,7 +356,12 @@
   "category": "Festivals & Carnivals",
   "place": "Harbin, China",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Go to Harbin, China in deep winter (festival roughly January–February) and book hotels early. Dress for extreme cold — thermal layers, face cover, hand warmers — and visit Ice and Snow World after dark when it is lit.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Seen+the+Harbin+Ice+Festival+Harbin%2C+China+booking+tickets+official"
+  }
  },
  {
   "id": "celebrated-inti-raymi",
@@ -229,7 +369,12 @@
   "category": "Festivals & Carnivals",
   "place": "Cusco, Peru",
   "points": 15,
-  "seedPct": 3.2
+  "seedPct": 3.2,
+  "hint": "Go to Cusco, Peru for Inti Raymi around 24 June; book grandstand tickets and hotels early and acclimatise to altitude for a few days first. Combine with Sacred Valley/Machu Picchu only if you reserve those permits separately.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Celebrated+Inti+Raymi+Cusco%2C+Peru+booking+tickets+official"
+  }
  },
  {
   "id": "witnessed-timkat",
@@ -237,7 +382,12 @@
   "category": "Festivals & Carnivals",
   "place": "Lalibela, Ethiopia",
   "points": 16,
-  "seedPct": 2.6
+  "seedPct": 2.6,
+  "hint": "Travel to Lalibela, Ethiopia for Timkat (Ethiopian Epiphany, around 19–20 January) and book flights/hotels months ahead — the town fills completely. Hire a local guide, dress respectfully, and check current travel advice and visa rules.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Witnessed+Timkat+Lalibela%2C+Ethiopia+booking+tickets+official"
+  }
  },
  {
   "id": "marched-at-sydney-mardi-gras",
@@ -245,7 +395,12 @@
   "category": "Festivals & Carnivals",
   "place": "Sydney, Australia",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Register to march with a group or buy parade viewing tickets for Sydney Mardi Gras (around February/March). Book accommodation early — the city fills — and plan transport after road closures.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Marched+at+Sydney+Mardi+Gras+Sydney%2C+Australia+booking+tickets+official"
+  }
  },
  {
   "id": "seen-the-running-of-the-bulls-as-spectator",
@@ -253,7 +408,12 @@
   "category": "Festivals & Carnivals",
   "place": "Pamplona, Spain",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Book a balcony or grandstand spot in Pamplona for San Fermín (6–14 July) — hotels and balconies sell out far ahead. As a spectator you still get the full drama safely; arrive before the 8am run.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Seen+the+Running+of+the+Bulls+%28as+spectator%29+Pamplona%2C+Spain+booking+tickets+official"
+  }
  },
  {
   "id": "played-padel",
@@ -261,7 +421,12 @@
   "category": "Sports",
   "place": "Padel courts — Dubai has dozens",
   "points": 5,
-  "seedPct": 23.0
+  "seedPct": 23.0,
+  "hint": "Book a padel court (Dubai has dozens) for four players and rent rackets at the club. A first lesson helps more than YouTube: padel is doubles, walls are in play, and the serve is underhand.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Played+padel+Padel+courts+%E2%80%94+Dubai+has+dozens+booking+tickets+official"
+  }
  },
  {
   "id": "played-a-badminton-match",
@@ -269,7 +434,12 @@
   "category": "Sports",
   "place": "Local sports hall",
   "points": 4,
-  "seedPct": 28.0
+  "seedPct": 28.0,
+  "hint": "Book a beginner-friendly session, class or event entry and put the date in the diary. Rent gear first, learn the basics from a coach, and photograph the scoreboard/finish for proof.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Played+a+badminton+match+Local+sports+hall+booking+tickets+official"
+  }
  },
  {
   "id": "played-tennis-on-grass-or-clay",
@@ -277,7 +447,12 @@
   "category": "Sports",
   "place": "Wimbledon-style grass / Roland Garros clay",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Book a grass or clay court at a club that offers them (clay is easier to find and kinder on joints). Wear the right shoes for the surface and expect slower, higher bounces on clay.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Played+tennis+on+grass+or+clay+Wimbledon-style+grass+%2F+Roland+Garros+clay+booking+tickets+official"
+  }
  },
  {
   "id": "sunrise-yoga-outdoors",
@@ -285,7 +460,12 @@
   "category": "Sports",
   "place": "Beach, rooftop or mountain",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "Book a beginner-friendly session, class or event entry and put the date in the diary. Rent gear first, learn the basics from a coach, and photograph the scoreboard/finish for proof.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Sunrise+yoga+outdoors+Beach%2C+rooftop+or+mountain+booking+tickets+official"
+  }
  },
  {
   "id": "reformer-pilates-class",
@@ -293,7 +473,12 @@
   "category": "Sports",
   "place": "Pilates studio",
   "points": 5,
-  "seedPct": 23.0
+  "seedPct": 23.0,
+  "hint": "Book a beginner-friendly session, class or event entry and put the date in the diary. Rent gear first, learn the basics from a coach, and photograph the scoreboard/finish for proof.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Reformer+Pilates+class+Pilates+studio+booking+tickets+official"
+  }
  },
  {
   "id": "surfing-a-real-wave-standing-up",
@@ -301,7 +486,12 @@
   "category": "Sports",
   "place": "Bali, Byron Bay or Taghazout",
   "points": 10,
-  "seedPct": 8.5
+  "seedPct": 8.5,
+  "hint": "Book a beginner surf lesson somewhere with gentle beach breaks (Bali, Byron Bay, Taghazout) and a big soft-top board. Two or three lessons across a few days beats one heroic session.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Surfing+a+real+wave%2C+standing+up+Bali%2C+Byron+Bay+or+Taghazout+booking+tickets+official"
+  }
  },
  {
   "id": "skied-or-snowboarded-a-black-run",
@@ -309,7 +499,12 @@
   "category": "Sports",
   "place": "Alps, Rockies or Hokkaido",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Build up through red runs with an instructor first, then pick a groomed black on a good-visibility day. Hire properly fitted gear, wear a helmet, and know how to stop and fall safely before you drop in.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Skied+or+snowboarded+a+black+run+Alps%2C+Rockies+or+Hokkaido+booking+tickets+official"
+  }
  },
  {
   "id": "scuba-certification-padi-open-water",
@@ -317,7 +512,12 @@
   "category": "Sports",
   "place": "Red Sea, Maldives or Great Barrier Reef",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a PADI Open Water course over 3–4 days somewhere warm with good visibility. Complete the theory online first, check medical fitness, and do not fly within 18–24 hours of your last dive.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Scuba+certification+%28PADI+Open+Water%29+Red+Sea%2C+Maldives+or+Great+Barrier+Reef+booking+tickets+official"
+  }
  },
  {
   "id": "golf-at-a-famous-course",
@@ -325,7 +525,12 @@
   "category": "Sports",
   "place": "St Andrews, Pebble Beach or Emirates GC",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book tee times far ahead — famous courses ballot or sell out months out — and check handicap certificate and dress code requirements. Emirates Golf Club is the easy local tick; St Andrews needs planning and luck.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Golf+at+a+famous+course+St+Andrews%2C+Pebble+Beach+or+Emirates+GC+booking+tickets+official"
+  }
  },
  {
   "id": "watched-a-world-cup-match-live",
@@ -333,7 +538,12 @@
   "category": "Sports",
   "place": "Stadium, host country",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Buy only through FIFA’s official ticket channels and register for sales phases early; group matches are far easier than knockouts. Book flights/hotels once you have tickets, and check visa/entry rules for the host country.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Watched+a+World+Cup+match+live+Stadium%2C+host+country+booking+tickets+official"
+  }
  },
  {
   "id": "watched-the-olympics-live",
@@ -341,7 +551,12 @@
   "category": "Sports",
   "place": "Host city stadium",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Register for official Olympic ticket draws/sales for the host city as soon as they open; popular finals go first. Book accommodation early, or target early-round sessions in less hyped sports for a far easier ticket.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Watched+the+Olympics+live+Host+city+stadium+booking+tickets+official"
+  }
  },
  {
   "id": "watched-a-grand-slam-final-live",
@@ -349,7 +564,12 @@
   "category": "Sports",
   "place": "Wimbledon / Roland Garros / US Open",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Enter Wimbledon’s ballot or buy Roland Garros/US Open tickets in official sales; finals sell out first, so consider semi-finals for similar drama. Hospitality packages are the expensive guaranteed route.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Watched+a+Grand+Slam+final+live+Wimbledon+%2F+Roland+Garros+%2F+US+Open+booking+tickets+official"
+  }
  },
  {
   "id": "completed-a-triathlon",
@@ -357,7 +577,12 @@
   "category": "Sports",
   "place": "Olympic distance or longer",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Enter an Olympic-distance (or longer) race 4–6 months out and train swim-bike-run weekly, with open-water practice and transition rehearsals. A sprint triathlon first is the sensible stepping stone; book the race before motivation fades.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Completed+a+triathlon+Olympic+distance+or+longer+booking+tickets+official"
+  }
  },
  {
   "id": "cycled-100km-in-a-day",
@@ -365,7 +590,12 @@
   "category": "Sports",
   "place": "Road sportive or solo century",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Enter a sportive/century ride or plan a supported solo route with food stops every 25km. Train up to 70–80km first, carry spares and electrolytes, and start early to beat heat and wind.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Cycled+100km+in+a+day+Road+sportive+or+solo+century+booking+tickets+official"
+  }
  },
  {
   "id": "run-a-marathon",
@@ -373,7 +603,12 @@
   "category": "Sports",
   "place": "42.2km — Dubai, London, Berlin…",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Enter a marathon (Dubai, London ballot, Berlin…) and follow a 16–20 week plan building long runs gradually. Book race, travel and hotel early; practise fuelling on long runs and do not try new shoes on race day.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Run+a+marathon+42.2km+%E2%80%94+Dubai%2C+London%2C+Berlin%E2%80%A6+booking+tickets+official"
+  }
  },
  {
   "id": "played-tennis-doubles-with-friends",
@@ -381,7 +616,12 @@
   "category": "Sports",
   "place": "Local courts, proper match",
   "points": 4,
-  "seedPct": 28.0
+  "seedPct": 28.0,
+  "hint": "Book a beginner-friendly session, class or event entry and put the date in the diary. Rent gear first, learn the basics from a coach, and photograph the scoreboard/finish for proof.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Played+tennis+doubles+with+friends+Local+courts%2C+proper+match+booking+tickets+official"
+  }
  },
  {
   "id": "made-pottery-on-a-wheel",
@@ -389,7 +629,12 @@
   "category": "Creatives",
   "place": "Pottery studio workshop",
   "points": 7,
-  "seedPct": 15.4
+  "seedPct": 15.4,
+  "hint": "Book a beginner wheel-throwing workshop; expect to make a wobbly bowl and love it. Trimming/glazing usually means collecting your piece days later, so book early in a trip or near home.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Made+pottery+on+a+wheel+Pottery+studio+workshop+booking+tickets+official"
+  }
  },
  {
   "id": "painted-a-canvas-you-re-proud-of",
@@ -397,7 +642,12 @@
   "category": "Creatives",
   "place": "Art class or home studio",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "Book a workshop or class where you make the thing yourself, not just watch. Finish a piece, sign it, and photograph it — a small finished work beats a grand unfinished plan.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Painted+a+canvas+you%27re+proud+of+Art+class+or+home+studio+booking+tickets+official"
+  }
  },
  {
   "id": "exhibited-photography",
@@ -405,7 +655,12 @@
   "category": "Creatives",
   "place": "Gallery, café wall or photo walk show",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Print and frame a small series, then pitch a café wall, community gallery or photo-walk show. An opening night with friends counts — photograph the work on the wall with people looking at it.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Exhibited+photography+Gallery%2C+caf%C3%A9+wall+or+photo+walk+show+booking+tickets+official"
+  }
  },
  {
   "id": "performed-a-poem-or-story-live",
@@ -413,7 +668,12 @@
   "category": "Creatives",
   "place": "Open mic / spoken word night",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Sign up for an open-mic/spoken-word night, rehearse out loud to time, and bring a printed copy. Arrive early to get on the list; five tight minutes beats ten rambling ones.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Performed+a+poem+or+story+live+Open+mic+%2F+spoken+word+night+booking+tickets+official"
+  }
  },
  {
   "id": "learned-an-instrument-to-performance-level",
@@ -421,7 +681,12 @@
   "category": "Creatives",
   "place": "Piano, guitar, violin, tabla…",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Commit to weekly lessons plus daily practice for months, then set a performance date — recital, open mic or family concert. A deadline turns practice into progress.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Learned+an+instrument+to+performance+level+Piano%2C+guitar%2C+violin%2C+tabla%E2%80%A6+booking+tickets+official"
+  }
  },
  {
   "id": "performed-dance-on-stage",
@@ -429,7 +694,12 @@
   "category": "Creatives",
   "place": "Recital, show or flash mob",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Join a class that ends in a recital/show, or a flash-mob rehearsal group. Book the performance date first, then rehearse; costume and stage nerves are part of the tick.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Performed+dance+on+stage+Recital%2C+show+or+flash+mob+booking+tickets+official"
+  }
  },
  {
   "id": "cooking-masterclass-with-a-chef",
@@ -437,7 +707,12 @@
   "category": "Creatives",
   "place": "Chef's studio / culinary school",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book a small-group chef masterclass where you cook, not just watch, and eat what you make. Ask about knife skills and take notes on seasoning — that is where the learning is.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Cooking+masterclass+with+a+chef+Chef%27s+studio+%2F+culinary+school+booking+tickets+official"
+  }
  },
  {
   "id": "made-your-own-jewellery",
@@ -445,7 +720,12 @@
   "category": "Creatives",
   "place": "Silversmithing workshop",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Book a silversmithing workshop to make a ring or pendant from scratch. Simple designs finish in one session; bring ring size if it is a gift.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Made+your+own+jewellery+Silversmithing+workshop+booking+tickets+official"
+  }
  },
  {
   "id": "blown-glass",
@@ -453,7 +733,12 @@
   "category": "Creatives",
   "place": "Glassblowing studio",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a glassblowing studio session where an instructor guides you through making a piece. It is hot, physical and addictive; your piece usually needs to cool overnight before collection/shipping.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Blown+glass+Glassblowing+studio+booking+tickets+official"
+  }
  },
  {
   "id": "painted-a-mural-or-street-art",
@@ -461,7 +746,12 @@
   "category": "Creatives",
   "place": "Legal wall / community mural",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Find a legal wall or community mural project and get permission first — councils, cafés and festivals often commission walls. Sketch to scale, use exterior paint, and photograph the finished piece with you in front.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Painted+a+mural+or+street+art+Legal+wall+%2F+community+mural+booking+tickets+official"
+  }
  },
  {
   "id": "made-a-short-film",
@@ -469,7 +759,12 @@
   "category": "Creatives",
   "place": "Phone film counts — screened for friends",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Write a 3–5 minute script you can shoot on a phone in a day, cast friends, and screen it for an audience. A tiny finished film beats an ambitious unfinished one — submit to a local festival for extra glory.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Made+a+short+film+Phone+film+counts+%E2%80%94+screened+for+friends+booking+tickets+official"
+  }
  },
  {
   "id": "learned-calligraphy",
@@ -477,7 +772,12 @@
   "category": "Creatives",
   "place": "Arabic, Chinese or Western calligraphy class",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book a workshop or class where you make the thing yourself, not just watch. Finish a piece, sign it, and photograph it — a small finished work beats a grand unfinished plan.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Learned+calligraphy+Arabic%2C+Chinese+or+Western+calligraphy+class+booking+tickets+official"
+  }
  },
  {
   "id": "flower-arranging-workshop",
@@ -485,7 +785,12 @@
   "category": "Creatives",
   "place": "Florist studio",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "Book a workshop or class where you make the thing yourself, not just watch. Finish a piece, sign it, and photograph it — a small finished work beats a grand unfinished plan.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Flower+arranging+workshop+Florist+studio+booking+tickets+official"
+  }
  },
  {
   "id": "made-your-own-perfume",
@@ -493,7 +798,12 @@
   "category": "Creatives",
   "place": "Perfume atelier — Grasse or Dubai",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Book a perfume-atelier session (Dubai and Grasse both do them) and blend a scent you would actually wear. Let it rest a few days before judging — top notes lie.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Made+your+own+perfume+Perfume+atelier+%E2%80%94+Grasse+or+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "built-furniture-from-wood",
@@ -501,7 +811,12 @@
   "category": "Creatives",
   "place": "Woodworking workshop",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a woodworking workshop with a defined project (stool, side table) so you leave with something usable. Measure twice, wear eye protection, and choose a design slightly beyond your comfort zone.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Built+furniture+from+wood+Woodworking+workshop+booking+tickets+official"
+  }
  },
  {
   "id": "published-a-book",
@@ -509,7 +824,12 @@
   "category": "Creatives",
   "place": "Self-published counts",
   "points": 16,
-  "seedPct": 2.6
+  "seedPct": 2.6,
+  "hint": "Finish the manuscript, get it edited, then self-publish (e.g. print-on-demand/ebook) or pitch agents. Self-published counts here: order a proof copy, fix the layout, then launch to friends first for reviews and momentum.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Published+a+book+Self-published+counts+booking+tickets+official"
+  }
  },
  {
   "id": "sunrise-hot-air-balloon-over-the-desert",
@@ -517,7 +837,12 @@
   "category": "Local City",
   "place": "Dubai desert, Margham",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a licensed Dubai desert balloon operator for a sunrise slot; flights are weather-dependent and pause in peak summer, so pick a cooler month and keep the next morning free as a backup. Early pickup is part of the deal — set two alarms.",
+  "link": {
+   "label": "Visit Dubai — Balloon Adventures",
+   "url": "https://www.visitdubai.com/places-to-visit/balloon-adventures-emirates"
+  }
  },
  {
   "id": "skydived-over-palm-jumeirah",
@@ -525,7 +850,12 @@
   "category": "Local City",
   "place": "Skydive Dubai",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Book a tandem jump at Skydive Dubai’s Palm dropzone well ahead — slots go fast and weather can move you. Check age/weight/health rules on the official site, wear trainers, and choose the photo/video package before you jump, not after.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Skydived+over+Palm+Jumeirah+Skydive+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "dinner-in-the-sky",
@@ -533,7 +863,12 @@
   "category": "Local City",
   "place": "Dubai Marina / Skydive Dubai area",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Reserve a Dinner in the Sky session in Dubai and pick sunset for the best light. Book ahead for weekends, arrive early for the safety briefing, and skip it if heights or motion sickness are an issue.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Dinner+in+the+sky+Dubai+Marina+%2F+Skydive+Dubai+area+booking+tickets+official"
+  }
  },
  {
   "id": "burj-khalifa-at-sunrise",
@@ -541,7 +876,12 @@
   "category": "Local City",
   "place": "At The Top, Downtown Dubai",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Book the earliest At The Top slot you can and aim to be up before dawn; sunrise/morning-treat slots sell out first. Enter via Dubai Mall lower ground, bring ID for ticket checks, and allow queue time even with a timed ticket.",
+  "link": {
+   "label": "At The Top — official tickets",
+   "url": "https://ticket.atthetop.ae/"
+  }
  },
  {
   "id": "abra-across-dubai-creek-souks",
@@ -549,7 +889,12 @@
   "category": "Local City",
   "place": "Deira / Bur Dubai",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "No booking needed: take a traditional abra between Deira and Bur Dubai (pay the boatman, small cash helps), then wander the Gold and Spice Souks. Go early morning or late afternoon to beat the heat.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Abra+across+Dubai+Creek+%2B+souks+Deira+%2F+Bur+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "dhow-dinner-cruise",
@@ -557,7 +902,12 @@
   "category": "Local City",
   "place": "Dubai Creek or Marina",
   "points": 6,
-  "seedPct": 18.8
+  "seedPct": 18.8,
+  "hint": "Book a Creek or Marina dhow dinner cruise and confirm what is included — boarding time, buffet, drinks and entertainment vary a lot. Marina is glitzier, Creek is more old-Dubai; arrive 30 minutes before sailing.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Dhow+dinner+cruise+Dubai+Creek+or+Marina+booking+tickets+official"
+  }
  },
  {
   "id": "kayaked-hatta-dam",
@@ -565,7 +915,12 @@
   "category": "Local City",
   "place": "Hatta, Dubai exclave",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Drive ~90 minutes to Hatta Dam and rent a kayak/canoe on site or book a Hatta Adventures package. No swimming in the dam; wear clothes that can get wet and go early before it gets hot and busy.",
+  "link": {
+   "label": "Visit Dubai — Hatta Dam guide",
+   "url": "https://www.visitdubai.com/places-to-visit/hatta-dam-2"
+  }
  },
  {
   "id": "desert-safari-with-bedouin-camp-dinner",
@@ -573,7 +928,12 @@
   "category": "Local City",
   "place": "Dubai Conservation Reserve",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book a licensed operator and choose conservation-reserve/heritage style if you want wildlife and a calmer camp over dune-bashing. Confirm pickup, dinner and activities included; winter sunsets are the sweet spot.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Desert+safari+with+Bedouin+camp+dinner+Dubai+Conservation+Reserve+booking+tickets+official"
+  }
  },
  {
   "id": "deep-dive-dubai-world-s-deepest-pool",
@@ -581,7 +941,12 @@
   "category": "Local City",
   "place": "Nad Al Sheba, Dubai",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Book direct with Deep Dive Dubai: snorkelling needs no certification, scuba/freediving have age and certification rules. Book ahead for weekends, bring swimwear, and do not fly or drive to altitude straight after a scuba dive — ask the team about timing.",
+  "link": {
+   "label": "Deep Dive Dubai — official booking",
+   "url": "https://www.deepdivedubai.com/"
+  }
  },
  {
   "id": "skied-indoors-at-ski-dubai",
@@ -589,7 +954,12 @@
   "category": "Local City",
   "place": "Mall of the Emirates",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book a Ski Dubai pass at Mall of the Emirates; slope passes assume you can already ski/board, so beginners should book a lesson package. Gear and warm clothing are provided — bring gloves or buy them there.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Skied+indoors+at+Ski+Dubai+Mall+of+the+Emirates+booking+tickets+official"
+  }
  },
  {
   "id": "falconry-experience",
@@ -597,7 +967,12 @@
   "category": "Local City",
   "place": "Desert camp, Dubai",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book through a licensed desert operator — falconry is often bundled with a heritage safari or balloon morning. Early morning is best for the birds; ask whether you get to hold/fly a falcon yourself and take photos.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Falconry+experience+Desert+camp%2C+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "pearl-diving-heritage-experience",
@@ -605,7 +980,12 @@
   "category": "Local City",
   "place": "Dubai / Abu Dhabi coast",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Look for a licensed heritage operator in Dubai/Abu Dhabi offering a traditional pearl-diving demonstration or trip. Availability is niche and seasonal, so enquire early and confirm exactly what you do in the water versus watch.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Pearl+diving+heritage+experience+Dubai+%2F+Abu+Dhabi+coast+booking+tickets+official"
+  }
  },
  {
   "id": "dubai-fountain-from-a-boat",
@@ -613,7 +993,12 @@
   "category": "Local City",
   "place": "Burj Lake, Downtown Dubai",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book the Dubai Fountain Lake Ride from Burj Lake, Downtown, for an evening show slot. Arrive early to board, and pick a show after dark — the fountain, Burj Khalifa lights and music land much better at night.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Dubai+Fountain+from+a+boat+Burj+Lake%2C+Downtown+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "iftar-with-a-local-family",
@@ -621,7 +1006,12 @@
   "category": "Local City",
   "place": "Emirati home, Ramadan",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Only during Ramadan: book a cultural iftar experience hosted by an Emirati family/centre, or accept a genuine invitation. Dress modestly, arrive before sunset, bring a small gift, and follow your hosts’ lead on eating and prayer breaks.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Iftar+with+a+local+family+Emirati+home%2C+Ramadan+booking+tickets+official"
+  }
  },
  {
   "id": "overnight-in-a-desert-resort",
@@ -629,7 +1019,12 @@
   "category": "Local City",
   "place": "Bab Al Shams / Al Maha, Dubai",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a night at a Dubai desert resort such as Bab Al Shams or Al Maha in the cooler months. Reserve sunset activities (camel ride, falconry, dinner) when you book the room — they fill up, and the drive out is part of the experience.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Overnight+in+a+desert+resort+Bab+Al+Shams+%2F+Al+Maha%2C+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "ferrari-world-fastest-roller-coaster",
@@ -637,7 +1032,12 @@
   "category": "Local City",
   "place": "Yas Island, Abu Dhabi",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book Ferrari World Yas Island tickets online and head straight for Formula Rossa, the world’s fastest coaster, before queues build. Check height/health restrictions first; weekdays are calmer than weekends and holidays.",
+  "link": {
+   "label": "Ferrari World — official site",
+   "url": "https://www.ferrariworldabudhabi.com/"
+  }
  },
  {
   "id": "louvre-abu-dhabi",
@@ -645,7 +1045,12 @@
   "category": "Local City",
   "place": "Saadiyat Island, Abu Dhabi",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book Louvre Abu Dhabi tickets online and give it at least 2–3 hours; galleries close earlier than the dome, so arrive well before evening. Stay for sunset under the dome — the light through it is the photo.",
+  "link": {
+   "label": "Louvre Abu Dhabi — plan your visit",
+   "url": "https://www.louvreabudhabi.ae/en/visit-us"
+  }
  },
  {
   "id": "sheikh-zayed-grand-mosque-at-sunset",
@@ -653,7 +1058,12 @@
   "category": "Local City",
   "place": "Abu Dhabi",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Free to visit, but register/book your visit slot via the official centre and dress modestly (cover shoulders/knees; women cover hair — abayas may be available). Arrive before sunset and stay as the lights come on; Friday hours differ around prayers.",
+  "link": {
+   "label": "Sheikh Zayed Grand Mosque Centre — official",
+   "url": "https://www.szgmc.gov.ae/"
+  }
  },
  {
   "id": "mangrove-kayaking",
@@ -661,7 +1071,12 @@
   "category": "Local City",
   "place": "Jubail Mangrove Park, Abu Dhabi",
   "points": 10,
-  "seedPct": 8.5
+  "seedPct": 8.5,
+  "hint": "Book a guided kayak at Jubail Mangrove Park, Abu Dhabi, ideally at high tide and early morning for birds and cooler air. Wear shoes that can get wet; bring water and sun protection even on a short paddle.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Mangrove+kayaking+Jubail+Mangrove+Park%2C+Abu+Dhabi+booking+tickets+official"
+  }
  },
  {
   "id": "seen-turtles-at-saadiyat",
@@ -669,7 +1084,12 @@
   "category": "Local City",
   "place": "Saadiyat Beach, Abu Dhabi",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Visit Saadiyat Beach and look — from a respectful distance — for hawksbill turtles, especially in nesting season (roughly spring/summer). Never touch or use flash; join a licensed conservation walk if available for the best chance.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Seen+turtles+at+Saadiyat+Saadiyat+Beach%2C+Abu+Dhabi+booking+tickets+official"
+  }
  },
  {
   "id": "night-at-qasr-al-sarab",
@@ -677,7 +1097,12 @@
   "category": "Local City",
   "place": "Liwa Desert, Abu Dhabi",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book Qasr Al Sarab by Anantara in Liwa and plan the long drive (about 2.5 hrs from Abu Dhabi, 3.5 from Dubai). Cooler months only for comfort; reserve desert activities and a dune-view room well ahead.",
+  "link": {
+   "label": "Qasr Al Sarab by Anantara — official",
+   "url": "https://www.anantara.com/en/qasr-al-sarab-abu-dhabi"
+  }
  },
  {
   "id": "camel-trek-in-the-empty-quarter",
@@ -685,7 +1110,12 @@
   "category": "Local City",
   "place": "Liwa, Abu Dhabi",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a licensed Liwa/Empty Quarter operator for a guided camel trek — multi-hour or overnight with camp. Go in winter, confirm water/food/support vehicle, and expect sore legs: short first trek beats heroic distance.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Camel+trek+in+the+Empty+Quarter+Liwa%2C+Abu+Dhabi+booking+tickets+official"
+  }
  },
  {
   "id": "yas-marina-f1-circuit-experience",
@@ -693,7 +1123,12 @@
   "category": "Local City",
   "place": "Yas Island, Abu Dhabi",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a Yas Marina Circuit drive/ride experience or venue tour online; licence, age and height rules apply to driving. Race-weekend dates sell out far ahead — a normal week is easier and cheaper to tick this off.",
+  "link": {
+   "label": "Yas Marina Circuit — official",
+   "url": "https://www.yasmarinacircuit.com/en/"
+  }
  },
  {
   "id": "jebel-jais-world-s-longest-zipline",
@@ -701,7 +1136,12 @@
   "category": "Local City",
   "place": "Ras Al Khaimah, UAE",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Book Jais Flight via Visit Jebel Jais and check weight/height/health limits before paying. It is a full day trip to Ras Al Khaimah; cooler months are best and mountain weather can reschedule you, so keep plans flexible.",
+  "link": {
+   "label": "Visit Jebel Jais — official activities",
+   "url": "https://visitjebeljais.com/play"
+  }
  },
  {
   "id": "watched-camel-racing",
@@ -709,7 +1149,12 @@
   "category": "Local City",
   "place": "Al Marmoom, Dubai",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Head to Al Marmoom Camel Race Track early on a race morning (season roughly October–April, usually Friday/weekend mornings). Arrive before dawn for the atmosphere, bring cash for tea/snacks, and confirm the calendar before driving out.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Watched+camel+racing+Al+Marmoom%2C+Dubai+booking+tickets+official"
+  }
  },
  {
   "id": "been-inside-a-volcano",
@@ -717,7 +1162,12 @@
   "category": "Wild Earth",
   "place": "Thríhnúkagígur, Iceland",
   "points": 16,
-  "seedPct": 2.6
+  "seedPct": 2.6,
+  "hint": "Book the Inside the Volcano tour at Þríhnúkagígur, Iceland — the only operator descends 120m by open cable lift into the magma chamber. Season is roughly May–October, places are limited, minimum age applies, and there is a hike over lava fields, so book ahead and wear sturdy shoes.",
+  "link": {
+   "label": "Inside the Volcano — official operator FAQ",
+   "url": "https://insidethevolcano.com/frequently-asked-questions"
+  }
  },
  {
   "id": "touched-an-iceberg",
@@ -725,7 +1175,12 @@
   "category": "Wild Earth",
   "place": "Ilulissat, Greenland / Antarctica",
   "points": 15,
-  "seedPct": 3.2
+  "seedPct": 3.2,
+  "hint": "Join a guided boat tour in Ilulissat, Greenland (or an Antarctic expedition) where crew can safely bring you alongside a small berg. Never climb or lean on icebergs — they roll. Summer gives the most daylight and boat options.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Touched+an+iceberg+Ilulissat%2C+Greenland+%2F+Antarctica+booking+tickets+official"
+  }
  },
  {
   "id": "seen-the-northern-lights",
@@ -733,7 +1188,12 @@
   "category": "Wild Earth",
   "place": "Tromsø, Lapland or Iceland",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Go somewhere dark in aurora season (roughly September–April: Tromsø, Lapland, Iceland), stay several nights, and chase clear skies with a guided tour. Check aurora and cloud forecasts nightly; dress far warmer than you think.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Seen+the+Northern+Lights+Troms%C3%B8%2C+Lapland+or+Iceland+booking+tickets+official"
+  }
  },
  {
   "id": "walked-on-a-glacier",
@@ -741,7 +1201,12 @@
   "category": "Wild Earth",
   "place": "Sólheimajökull, Iceland",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a guided glacier hike (e.g. Sólheimajökull, Iceland) — crampons, helmet and guide included. Never walk on a glacier unguided; crevasses hide under snow. Waterproof boots and layers essential.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Walked+on+a+glacier+S%C3%B3lheimaj%C3%B6kull%2C+Iceland+booking+tickets+official"
+  }
  },
  {
   "id": "seen-a-total-solar-eclipse",
@@ -749,7 +1214,12 @@
   "category": "Wild Earth",
   "place": "Path of totality, wherever it falls",
   "points": 15,
-  "seedPct": 3.2
+  "seedPct": 3.2,
+  "hint": "Find the next path of totality, book travel and lodging inside it early (prices spike), and buy certified eclipse glasses. Totality lasts minutes: arrive a day early, check weather forecasts, and have a backup viewing spot.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Seen+a+total+solar+eclipse+Path+of+totality%2C+wherever+it+falls+booking+tickets+official"
+  }
  },
  {
   "id": "swum-in-a-bioluminescent-bay",
@@ -757,7 +1227,12 @@
   "category": "Wild Earth",
   "place": "Mosquito Bay, Puerto Rico",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Book a night kayak/swim tour at Mosquito Bay, Puerto Rico (or another bio bay) around new moon for the brightest glow. Check whether swimming is permitted — some bays are kayak-only to protect the plankton — and avoid sunscreen/insect repellent in the water if guides ask.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Swum+in+a+bioluminescent+bay+Mosquito+Bay%2C+Puerto+Rico+booking+tickets+official"
+  }
  },
  {
   "id": "slept-in-a-treehouse-or-igloo",
@@ -765,7 +1240,12 @@
   "category": "Wild Earth",
   "place": "Treehotel Sweden / Kakslauttanen Finland",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a treehouse hotel or glass/ice igloo for a winter night and reserve early — the famous ones sell out. Check heating, bathroom arrangements and aurora wake-up calls before paying premium prices.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Slept+in+a+treehouse+or+igloo+Treehotel+Sweden+%2F+Kakslauttanen+Finland+booking+tickets+official"
+  }
  },
  {
   "id": "visited-antarctica",
@@ -773,7 +1253,12 @@
   "category": "Wild Earth",
   "place": "Expedition cruise from Ushuaia",
   "points": 18,
-  "seedPct": 1.7
+  "seedPct": 1.7,
+  "hint": "Book an IAATO-member expedition cruise from Ushuaia for the November–March season, ideally 10+ days so weather does not eat your landings. This is a save-up, book-a-year-ahead trip: check cabin, Drake Passage plan, insurance and fitness requirements before paying a deposit.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Visited+Antarctica+Expedition+cruise+from+Ushuaia+booking+tickets+official"
+  }
  },
  {
   "id": "dived-with-whale-sharks",
@@ -781,7 +1266,12 @@
   "category": "Ocean & Ice",
   "place": "Maldives, Oslob or Ningaloo",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Choose a responsible operator in season (e.g. Maldives, Ningaloo, Mozambique) that keeps distance and limits swimmer numbers. You usually snorkel, not scuba, with them; book several days to raise your odds and never touch or chase.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Dived+with+whale+sharks+Maldives%2C+Oslob+or+Ningaloo+booking+tickets+official"
+  }
  },
  {
   "id": "freedived-below-10-metres",
@@ -789,7 +1279,12 @@
   "category": "Ocean & Ice",
   "place": "Freediving school, Dahab or Bali",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Take a certified freediving course (e.g. AIDA/SSI) in a place like Dahab or Bali — never train depth alone. Equalisation technique, a buddy and safety cover matter more than fitness; 10m comes quickly with proper coaching.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Freedived+below+10+metres+Freediving+school%2C+Dahab+or+Bali+booking+tickets+official"
+  }
  },
  {
   "id": "sailed-across-an-ocean",
@@ -797,7 +1292,12 @@
   "category": "Ocean & Ice",
   "place": "Atlantic crossing, crewed yacht",
   "points": 17,
-  "seedPct": 2.1
+  "seedPct": 2.1,
+  "hint": "Join a crewed yacht delivery or rally (e.g. an Atlantic crossing) rather than chartering alone. You will need sailing experience or a training berth, offshore safety gear, insurance and weeks free — start with a competent-crew course and shorter passages.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Sailed+across+an+ocean+Atlantic+crossing%2C+crewed+yacht+booking+tickets+official"
+  }
  },
  {
   "id": "lived-on-a-boat-for-a-month",
@@ -805,7 +1305,12 @@
   "category": "Ocean & Ice",
   "place": "Liveaboard, marina or cruising",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Charter, crew, house-sit or rent a liveaboard berth for 30+ nights — marinas and sailing clubs are the place to ask. Check mooring rules, water/power, insurance and seasickness honesty before committing to a month afloat.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Lived+on+a+boat+for+a+month%2B+Liveaboard%2C+marina+or+cruising+booking+tickets+official"
+  }
  },
  {
   "id": "polar-plunge-in-icy-water",
@@ -813,7 +1318,12 @@
   "category": "Ocean & Ice",
   "place": "Arctic / Antarctic / winter lake",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Do it guided: Arctic/Antarctic expedition plunge, or an organised winter swim with safety cover, warm clothes and a hot drink waiting. Check heart/health suitability first and get out fast — seconds count, not minutes.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Polar+plunge+in+icy+water+Arctic+%2F+Antarctic+%2F+winter+lake+booking+tickets+official"
+  }
  },
  {
   "id": "kayaked-with-dolphins",
@@ -821,7 +1331,12 @@
   "category": "Ocean & Ice",
   "place": "Kaikōura NZ / Musandam Oman",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a guided kayak tour where dolphins are regularly seen (Kaikōura, Musandam) and follow wildlife-distance rules. Early morning seas are calmer; sightings are never guaranteed, so enjoy the paddle either way.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Kayaked+with+dolphins+Kaik%C5%8Dura+NZ+%2F+Musandam+Oman+booking+tickets+official"
+  }
  },
  {
   "id": "ice-fishing-on-a-frozen-lake",
@@ -829,7 +1344,12 @@
   "category": "Ocean & Ice",
   "place": "Lapland / Canada",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a guided ice-fishing trip in Lapland or Canada with drilled holes, shelter and hot drinks included. Dress for sitting still in serious cold; the guide checks ice thickness — never venture out alone.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Ice+fishing+on+a+frozen+lake+Lapland+%2F+Canada+booking+tickets+official"
+  }
  },
  {
   "id": "hot-air-balloon-at-sunrise",
@@ -837,7 +1357,12 @@
   "category": "Heights & Speed",
   "place": "Cappadocia, Bagan or Dubai desert",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a licensed operator, check age/weight/health limits honestly before paying, and keep a weather backup. Wear trainers, listen to the briefing, and decide on photo/video packages before you go.",
+  "link": {
+   "label": "Visit Dubai — Balloon Adventures",
+   "url": "https://www.visitdubai.com/places-to-visit/balloon-adventures-emirates"
+  }
  },
  {
   "id": "paraglided-tandem",
@@ -845,7 +1370,12 @@
   "category": "Heights & Speed",
   "place": "Ölüdeniz, Interlaken or Bir Billing",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a tandem paraglide with a licensed pilot (Ölüdeniz, Interlaken, Bir Billing are classics) and keep a backup day for weather. Wear trainers, listen to the run-on-takeoff briefing, and buy the video if offered.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Paraglided+tandem+%C3%96l%C3%BCdeniz%2C+Interlaken+or+Bir+Billing+booking+tickets+official"
+  }
  },
  {
   "id": "skydived-tandem-or-solo",
@@ -853,7 +1383,12 @@
   "category": "Heights & Speed",
   "place": "Any dropzone — Palm Jumeirah is iconic",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a licensed operator, check age/weight/health limits honestly before paying, and keep a weather backup. Wear trainers, listen to the briefing, and decide on photo/video packages before you go.",
+  "link": {
+   "label": "Search/book: Skydive Dubai Palm tandem",
+   "url": "https://www.google.com/search?q=Skydive+Dubai+Palm+tandem+booking+official"
+  }
  },
  {
   "id": "bungee-jumped",
@@ -861,7 +1396,12 @@
   "category": "Heights & Speed",
   "place": "Queenstown, Macau Tower or Victoria Falls",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a reputable bungee operator (Queenstown, Macau Tower, Victoria Falls) and check weight/health limits honestly. Choose the photo/video package beforehand — your face will do things.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Bungee+jumped+Queenstown%2C+Macau+Tower+or+Victoria+Falls+booking+tickets+official"
+  }
  },
  {
   "id": "helicopter-over-a-canyon",
@@ -869,7 +1409,12 @@
   "category": "Heights & Speed",
   "place": "Grand Canyon, USA",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Book a Grand Canyon helicopter tour from Las Vegas or the South Rim and pick early morning for calmer air and better light. Weight limits and ID checks apply; window seats are luck unless upgraded.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Helicopter+over+a+canyon+Grand+Canyon%2C+USA+booking+tickets+official"
+  }
  },
  {
   "id": "drove-a-supercar-on-a-track",
@@ -877,7 +1422,12 @@
   "category": "Heights & Speed",
   "place": "Dubai Autodrome / Yas Marina",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a licensed operator, check age/weight/health limits honestly before paying, and keep a weather backup. Wear trainers, listen to the briefing, and decide on photo/video packages before you go.",
+  "link": {
+   "label": "Yas Marina Circuit — official drive experiences",
+   "url": "https://www.yasmarinacircuit.com/en/"
+  }
  },
  {
   "id": "ridden-the-trans-siberian-railway",
@@ -885,7 +1435,12 @@
   "category": "Heights & Speed",
   "place": "Moscow to Vladivostok",
   "points": 16,
-  "seedPct": 2.6
+  "seedPct": 2.6,
+  "hint": "Plan it as a multi-day rail journey, not a single ticket: check current routes, visas and whether services are running normally before booking anything. Book berths early, break the trip in a few cities, and pack food, layers and patience.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Ridden+the+Trans-Siberian+Railway+Moscow+to+Vladivostok+booking+tickets+official"
+  }
  },
  {
   "id": "ate-a-python-or-other-extreme-delicacy",
@@ -893,7 +1448,12 @@
   "category": "Food & Drink",
   "place": "Vietnam / Thailand specialty restaurants",
   "points": 15,
-  "seedPct": 3.2
+  "seedPct": 3.2,
+  "hint": "Only where it is legal and served by a reputable restaurant — ask locals, check hygiene, and start with a small portion. Respect local law and wildlife rules; never buy protected species or street-stall mystery meat.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Ate+a+python+%28or+other+extreme+delicacy%29+Vietnam+%2F+Thailand+specialty+restaurants+booking+tickets+official"
+  }
  },
  {
   "id": "eaten-at-a-3-michelin-star-restaurant",
@@ -901,7 +1461,12 @@
   "category": "Food & Drink",
   "place": "Paris, Tokyo, Copenhagen…",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Book the moment reservations open — top tables go in minutes, months ahead — and consider lunch service or a waitlist for a better chance. Budget for the full tasting menu and tell them dietary needs when booking.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Eaten+at+a+3-Michelin-star+restaurant+Paris%2C+Tokyo%2C+Copenhagen%E2%80%A6+booking+tickets+official"
+  }
  },
  {
   "id": "street-food-tour-in-bangkok",
@@ -909,7 +1474,12 @@
   "category": "Food & Drink",
   "place": "Yaowarat / old town Bangkok",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Book a guided evening street-food tour in Yaowarat/old town or follow a trusted local list stall by stall. Go hungry, carry small cash, choose busy stalls with high turnover, and pace the chilli.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Street+food+tour+in+Bangkok+Yaowarat+%2F+old+town+Bangkok+booking+tickets+official"
+  }
  },
  {
   "id": "made-your-own-wine-cheese-or-chocolate",
@@ -917,7 +1487,12 @@
   "category": "Food & Drink",
   "place": "Vineyard / fromagerie / cacao farm",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a hands-on vineyard, fromagerie or cacao-farm workshop where you make and take home (or age) your product. Harvest season books out for wine; chocolate is the fastest tick.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Made+your+own+wine%2C+cheese+or+chocolate+Vineyard+%2F+fromagerie+%2F+cacao+farm+booking+tickets+official"
+  }
  },
  {
   "id": "foraged-and-cooked-what-you-found",
@@ -925,7 +1500,12 @@
   "category": "Food & Drink",
   "place": "Guided forage walk",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Join a guided forage walk with an expert who identifies what is safe, then cook it together. Never eat wild finds identified from an app or photo alone — some lookalikes are dangerous.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Foraged+and+cooked+what+you+found+Guided+forage+walk+booking+tickets+official"
+  }
  },
  {
   "id": "japanese-tea-ceremony",
@@ -933,7 +1513,12 @@
   "category": "Food & Drink",
   "place": "Kyoto, Japan",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a tea ceremony experience in Kyoto (or a cultural centre elsewhere) and arrive on time in clean socks. Sit as comfortably as you can, watch the host’s movements, and drink in the quiet as much as the tea.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Japanese+tea+ceremony+Kyoto%2C+Japan+booking+tickets+official"
+  }
  },
  {
   "id": "eaten-durian-century-egg-or-insects",
@@ -941,7 +1526,12 @@
   "category": "Food & Drink",
   "place": "Southeast Asia markets",
   "points": 10,
-  "seedPct": 8.5
+  "seedPct": 8.5,
+  "hint": "Try it at a busy Southeast Asia market or reputable restaurant, small portion first. Durian is banned in many hotels/transport for its smell — eat it on the spot, not in your room.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Eaten+durian%2C+century+egg+or+insects+Southeast+Asia+markets+booking+tickets+official"
+  }
  },
  {
   "id": "stayed-with-a-local-family-abroad",
@@ -949,7 +1539,12 @@
   "category": "People & Culture",
   "place": "Homestay, any country",
   "points": 11,
-  "seedPct": 7.0
+  "seedPct": 7.0,
+  "hint": "Book a homestay through a reputable platform or cultural exchange, read reviews, and bring a gift from home. Agree house rules, meals and privacy upfront; join in cooking or chores — that is where the memories are.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Stayed+with+a+local+family+abroad+Homestay%2C+any+country+booking+tickets+official"
+  }
  },
  {
   "id": "learned-a-language-to-conversation",
@@ -957,7 +1552,12 @@
   "category": "People & Culture",
   "place": "Any language, real conversations",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Pick one language, study a little daily, and book weekly conversation practice with a tutor or exchange partner from week one. Aim for a real 15-minute conversation, not perfect grammar.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Learned+a+language+to+conversation+Any+language%2C+real+conversations+booking+tickets+official"
+  }
  },
  {
   "id": "attended-a-wedding-in-another-culture",
@@ -965,7 +1565,12 @@
   "category": "People & Culture",
   "place": "Invited guest, abroad",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "This comes by genuine invitation — through friends, work or a homestay family. Ask about dress code, gifts and rituals in advance, join in respectfully, and thank the family properly afterwards.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Attended+a+wedding+in+another+culture+Invited+guest%2C+abroad+booking+tickets+official"
+  }
  },
  {
   "id": "volunteered-abroad",
@@ -973,7 +1578,12 @@
   "category": "People & Culture",
   "place": "Conservation / community project",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Choose a reputable conservation/community project, check where your fee actually goes, and commit at least 1–2 weeks to be useful. Verify visas, vaccinations and safeguarding policies before paying.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Volunteered+abroad+Conservation+%2F+community+project+booking+tickets+official"
+  }
  },
  {
   "id": "been-in-a-film-or-tv-show",
@@ -981,7 +1591,12 @@
   "category": "People & Culture",
   "place": "Extra or featured",
   "points": 13,
-  "seedPct": 4.7
+  "seedPct": 4.7,
+  "hint": "Register with a legitimate casting/extras agency, keep a current headshot and measurements ready, and be available at short notice. Never pay large upfront fees — real agencies earn from productions.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Been+in+a+film+or+TV+show+Extra+or+featured+booking+tickets+official"
+  }
  },
  {
   "id": "performed-on-stage-to-an-audience",
@@ -989,7 +1604,12 @@
   "category": "People & Culture",
   "place": "Theatre, music or comedy",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Join community theatre, a choir, comedy open mic or a dance recital with a fixed show date. Rehearse, invite friends, and get a photo from the audience as proof.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Performed+on+stage+to+an+audience+Theatre%2C+music+or+comedy+booking+tickets+official"
+  }
  },
  {
   "id": "met-a-head-of-state-or-royalty",
@@ -997,7 +1617,12 @@
   "category": "People & Culture",
   "place": "In person, real conversation",
   "points": 16,
-  "seedPct": 2.6
+  "seedPct": 2.6,
+  "hint": "No booking shortcut — this happens via official events, awards, state visits, charity galas or work. Put yourself in rooms where it can happen legitimately, be brief and respectful, and do not chase photo ops at private moments.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Met+a+head+of+state+or+royalty+In+person%2C+real+conversation+booking+tickets+official"
+  }
  },
  {
   "id": "silent-retreat-3-days",
@@ -1005,7 +1630,12 @@
   "category": "Body & Mind",
   "place": "Vipassana / monastery retreat",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Book a 3+ day silent retreat — Vipassana courses are typically 10 days, donation-based and fill fast, so apply when registration opens. Tell family you will be offline, and check medical/mental-health suitability honestly first.",
+  "link": {
+   "label": "Dhamma.org — find a Vipassana course",
+   "url": "https://www.dhamma.org/en/locations/directory"
+  }
  },
  {
   "id": "ice-bath-challenge",
@@ -1013,7 +1643,12 @@
   "category": "Body & Mind",
   "place": "Wim Hof style, guided",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Do it guided (Wim Hof-style or a recovery studio) with a coach, breathing protocol and warm-up plan. Check heart/blood-pressure suitability first; start with 1–2 minutes, not a hero attempt.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Ice+bath+challenge+Wim+Hof+style%2C+guided+booking+tickets+official"
+  }
  },
  {
   "id": "climbed-a-5-000m-peak",
@@ -1021,7 +1656,12 @@
   "category": "Body & Mind",
   "place": "Kilimanjaro / Everest Base Camp trek",
   "points": 15,
-  "seedPct": 3.2
+  "seedPct": 3.2,
+  "hint": "Kilimanjaro is the classic first 5,000m+ summit: book a licensed operator, choose a longer route for acclimatisation, train for months and get medical/travel insurance that covers altitude. Everest Base Camp trek also crosses 5,000m without technical climbing.",
+  "link": {
+   "label": "Tanzania National Parks — Kilimanjaro",
+   "url": "https://www.tanzaniaparks.go.tz/nationalparks/kilimanjaro"
+  }
  },
  {
   "id": "100-days-of-daily-meditation",
@@ -1029,7 +1669,12 @@
   "category": "Body & Mind",
   "place": "Home practice, unbroken streak",
   "points": 12,
-  "seedPct": 5.7
+  "seedPct": 5.7,
+  "hint": "Pick a fixed time and a short sit you cannot argue with (even 5 minutes), track the streak visibly, and use a guided app on hard days. Missed a day? Restart the count honestly — the streak is the point.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=100+days+of+daily+meditation+Home+practice%2C+unbroken+streak+booking+tickets+official"
+  }
  },
  {
   "id": "float-tank-session",
@@ -1037,7 +1682,12 @@
   "category": "Body & Mind",
   "place": "Sensory deprivation studio",
   "points": 8,
-  "seedPct": 12.7
+  "seedPct": 12.7,
+  "hint": "Book a 60-minute float at a sensory-deprivation studio; avoid caffeine and shaving beforehand (salt water stings), and use earplugs if provided. The first 15 minutes are the hardest — then it clicks.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Float+tank+session+Sensory+deprivation+studio+booking+tickets+official"
+  }
  },
  {
   "id": "fasted-for-24-hours",
@@ -1045,7 +1695,12 @@
   "category": "Body & Mind",
   "place": "Water fast, safely",
   "points": 9,
-  "seedPct": 10.4
+  "seedPct": 10.4,
+  "hint": "Pick a quiet day, eat normally before, hydrate with water/electrolytes, and break the fast gently. Skip or get medical advice first if you are pregnant, diabetic, on medication, or have a history of eating disorders.",
+  "link": {
+   "label": "Search/book options",
+   "url": "https://www.google.com/search?q=Fasted+for+24+hours+Water+fast%2C+safely+booking+tickets+official"
+  }
  },
  {
   "id": "walked-the-camino-de-santiago",
@@ -1053,6 +1708,11 @@
   "category": "Body & Mind",
   "place": "Spain, 100km+ section",
   "points": 14,
-  "seedPct": 3.8
+  "seedPct": 3.8,
+  "hint": "Walk at least a 100km section (e.g. Sarria to Santiago) with a pilgrim credential for stamps; spring/autumn weather is kindest. Book first nights, pack light, break in boots, and reserve albergues in busy weeks.",
+  "link": {
+   "label": "Spain.info — Camino routes",
+   "url": "https://www.spain.info/en/camino-santiago/"
+  }
  }
 ]
