@@ -189,7 +189,10 @@ async function loadState() {
       }
     } else { db = seed(); rev = 0; }
     storageError = null; lastSavedRev = rev;
-    if (rev === 0) await save(); // persist seed / migrated legacy file
+    // Pick up solo ticks recorded before auto-pickup existed (and any other
+    // drift) so existing players' comp points appear without re-claiming.
+    const pickedUp = syncAllAutoClaims();
+    if (rev === 0 || pickedUp) await save(); // persist seed / migrated legacy file / pickup
     storageReady = true;
     console.log('[storage] Local JSON file mode (no Upstash env vars). Fine for local dev; on Render free tier this file is wiped on redeploy — set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for durable data.');
     return;
@@ -202,7 +205,8 @@ async function loadState() {
     db = stored.db; rev = stored.rev;
   }
   storageError = null; lastSavedRev = rev;
-  if (rev === 0) await save(); // first run: persist the seed durably
+  const pickedUp = syncAllAutoClaims(); // solo ticks from before auto-pickup
+  if (rev === 0 || pickedUp) await save(); // first run / pickup: persist durably
   storageReady = true;
   console.log(`[storage] Upstash Redis durable mode: loaded revision ${rev} (${db.players.length} players, ${db.rooms.length} rooms). Data survives redeploys/restarts.`);
 }
@@ -272,13 +276,59 @@ function readBody(req) {
 const auth = req => db.players.find(p => p.token && p.token === req.headers['x-token']);
 const isOwner = req => req.headers['x-owner-key'] === OWNER_KEY;
 const roomOf = id => db.rooms.find(r => r.id === id);
-// Single active selection: a user can hold only one tick/claim per experience
-// at a time (no double points, repeats rejected), but they may unselect it —
-// e.g. if challenged or ticked by mistake — which removes its points and
-// frees it to be selected again later, fresh.
+// Points model (Chips, 2026-12-29): total points are the solo ticks
+// (player.done, counted exactly once). Competition points are per room and
+// come from claims in that room: verified = full, pending/unverified = 75%,
+// challenged = quarter. Solo picks are picked up AUTOMATICALLY in every
+// room the player is in: each solo-ticked catalog experience becomes a
+// pending "autoFromSolo" claim in that room (no photo needed) that friends
+// can believe/challenge, unless a claim for it already exists there (then
+// that claim's status governs — never a duplicate) or the player withdrew
+// it from that room (a claimOptOuts entry; manually claiming it again
+// clears the opt-out). New solo ticks pick up in all the player's rooms;
+// joining/creating a room picks up existing solo ticks; startup sync picks
+// up solo ticks recorded before this feature existed. Unselecting the solo
+// tick removes the tick, its total points and its claims/comp everywhere.
+// Withdrawing a claim removes only that room's claim/comp — the solo tick
+// and total stay, and the opt-out stops it being auto-picked-up again in
+// that room. Retired experiences are not auto-picked-up (their total points
+// are kept, as before).
 const hasDone = (player, expId) => !!(player && expId && (player.done || {})[expId]);
 const hasClaimed = (playerId, expId) => !!expId && db.rooms.some(r =>
   r.claims.some(c => c.playerId === playerId && c.expId === expId));
+const claimInRoom = (room, playerId, expId) =>
+  room.claims.find(c => c.playerId === playerId && c.expId === expId);
+const optedOut = (room, playerId, expId) =>
+  (room.claimOptOuts || []).some(o => o.playerId === playerId && o.expId === expId);
+// Create pending auto claims for one player's solo ticks in one room.
+// Returns how many were created. Idempotent: existing claims (manual, auto,
+// verified, challenged) and opt-outs are left exactly as they are.
+function ensureAutoClaims(player, room) {
+  if (!player || !room || !room.memberIds.includes(player.id)) return 0;
+  let created = 0;
+  for (const expId of Object.keys(player.done || {})) {
+    const exp = expById(expId);
+    if (!exp || db.retired[expId]) continue;
+    if (claimInRoom(room, player.id, expId) || optedOut(room, player.id, expId)) continue;
+    room.claims.push({ id: uid(), playerId: player.id, expId, title: null, points: null,
+      photo: null, verdict: 'pending', votes: {}, verdicts: {},
+      autoFromSolo: true, createdAt: Date.now() });
+    created += 1;
+  }
+  return created;
+}
+function ensureAutoClaimsEverywhere(player) {
+  return db.rooms.reduce((n, room) => n + ensureAutoClaims(player, room), 0);
+}
+function syncAllAutoClaims() {
+  let created = 0;
+  for (const room of db.rooms)
+    for (const memberId of room.memberIds) {
+      const player = db.players.find(p => p.id === memberId);
+      if (player) created += ensureAutoClaims(player, room);
+    }
+  return created;
+}
 // Achievement badges (Chips, 2026-12-29): recognition icons for breadth and
 // volume, computed from catalog experiences currently ticked/claimed
 // (player.done — solo ticks, room claims and completed shared plans all land
@@ -544,27 +594,37 @@ const server = http.createServer(async (req, res) => {
       const e = expById(body.expId); if (!e || (db.retired[e.id] && body.done)) return send(res, 404, { error: 'Experience not in catalog.' });
       me.done = me.done || {};
       if (!body.done) {
-        // Unselect: removes the tick, any room claim(s) for it (with their
-        // votes/verdicts and competition points), and its solo points.
-        // Completed shared-plan invites stay as group-moment history.
+        // Unselect the solo tick: removes the tick, its total points, and
+        // every room claim for it (auto-picked-up and manual, with votes/
+        // verdicts and competition points), plus any per-room opt-outs so
+        // re-ticking later picks up fresh. Completed shared-plan invites
+        // stay as group-moment history.
         if (!hasDone(me, e.id) && !hasClaimed(me.id, e.id))
           return send(res, 409, { error: `"${e.title}" is not ticked, so there is nothing to unselect.` });
         delete me.done[e.id];
-        for (const r of db.rooms) r.claims = r.claims.filter(c => !(c.playerId === me.id && c.expId === e.id));
+        for (const r of db.rooms) {
+          r.claims = r.claims.filter(c => !(c.playerId === me.id && c.expId === e.id));
+          r.claimOptOuts = (r.claimOptOuts || []).filter(o => !(o.playerId === me.id && o.expId === e.id));
+        }
         await save(); return send(res, 200, { ...stateFor(me, owner),
-          notice: `Unselected "${e.title}" — its points are removed. You can select it again later.` });
+          notice: `Unselected "${e.title}" — its total points and room competition points are removed. You can select it again later.` });
       }
-      if (hasDone(me, e.id) || hasClaimed(me.id, e.id))
-        return send(res, 409, { error: `You have already selected "${e.title}" — unselect it first if you want to pick it again.` });
+      if (hasDone(me, e.id))
+        return send(res, 409, { error: `You have already ticked "${e.title}" — unselect it first if you want to pick it again.` });
       me.done[e.id] = true;
+      // The new solo pick is picked up automatically (pending, 75% comp)
+      // in every room the player is in, unless already claimed/opted out.
+      ensureAutoClaimsEverywhere(me);
       await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/create') {
       const name = String(body.name || 'Our room').trim().slice(0, 60) || 'Our room';
       if (moderate(name).verdict !== 'ok') return send(res, 400, { error: 'That room name does not fit Yolo-X guidelines.' });
       let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.rooms.some(r => r.code === code));
-      const room = { id: uid(), code, name, ownerId: me.id, memberIds: [me.id], claims: [], invites: [], createdAt: Date.now() };
-      db.rooms.push(room); await save(); return send(res, 200, stateFor(me, owner));
+      const room = { id: uid(), code, name, ownerId: me.id, memberIds: [me.id], claims: [], invites: [], claimOptOuts: [], createdAt: Date.now() };
+      db.rooms.push(room);
+      ensureAutoClaims(me, room); // creator's solo picks count here straight away
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/join') {
       // Manual code entry and shareable invite links (/?room=CODE) both land
@@ -575,6 +635,7 @@ const server = http.createServer(async (req, res) => {
       if (!room) return send(res, 404, { error: `That room doesn't exist (code "${code || '(blank)'}") — it may have been deleted. Check the invite link with your friend, or ask them for a new one.` });
       const already = room.memberIds.includes(me.id);
       if (!already) room.memberIds.push(me.id);
+      ensureAutoClaims(me, room); // joiner's solo picks count here straight away
       await save(); return send(res, 200, { ...stateFor(me, owner),
         notice: already ? `You're already in "${room.name}" — welcome back!`
           : `Welcome to "${room.name}"! 🎉 You're in.` });
@@ -584,18 +645,24 @@ const server = http.createServer(async (req, res) => {
     const needRoom = () => { if (!room || !room.memberIds.includes(me.id)) { send(res, 403, { error: 'Join the room first.' }); return true; } return false; };
 
     if (p === '/api/rooms/claim') {
-      // Single or batch claim: body.expIds (array, multi-select checklist)
-      // and/or legacy body.expId, plus optional body.customTitle written-in
-      // experience claimed in the same batch. One optional photo proof is
-      // attached to every claim in the batch. All-or-nothing: everything is
-      // validated before any claim is created, so a conflict anywhere in
-      // the batch rejects the whole batch with no partial claims/points.
+      // Manual claim, single or batch: body.expIds (array, multi-select
+      // checklist) and/or legacy body.expId, plus optional body.customTitle
+      // written-in experience in the same batch. One optional photo proof
+      // attaches to every claim in the batch. Solo ticks need no manual
+      // claim — they are auto-picked-up as pending claims in this room —
+      // so manual claiming is for not-yet-ticked experiences, for adding
+      // photo proof to an auto-picked-up solo pick (upgrades that claim in
+      // place, verdicts kept, never a duplicate), and for re-claiming a
+      // solo pick previously withdrawn from this room (clears the opt-out).
+      // A duplicate active claim in THIS room is rejected; the same
+      // experience counting in another room is fine (comp is per room).
+      // All-or-nothing: everything is validated before anything changes.
       if (needRoom()) return;
       const MAX_BATCH = 20;
       const rawIds = Array.isArray(body.expIds) ? body.expIds
         : (body.expId ? [body.expId] : []);
       const expIds = rawIds.map(x => String(x));
-      const items = []; // {expId,title,points} title/points set for custom
+      const items = []; // {expId,title,points,upgrade,fromSolo} title/points set for custom
       if (new Set(expIds).size !== expIds.length) {
         const dup = expIds.find((id, i) => expIds.indexOf(id) !== i);
         const dupExp = expById(dup);
@@ -605,9 +672,11 @@ const server = http.createServer(async (req, res) => {
         const exp = expById(expId);
         if (!exp || db.retired[expId])
           return send(res, 404, { error: `"${exp ? exp.title : expId}" is not in the catalog (or has retired) — nothing was claimed. Refresh and pick again.` });
-        if (hasDone(me, expId) || hasClaimed(me.id, expId))
-          return send(res, 409, { error: `You have already selected "${exp.title}" — unselect it first if you want to claim it again. Nothing in this batch was claimed.` });
-        items.push({ expId, title: null, points: null });
+        const existing = claimInRoom(room, me.id, expId);
+        if (existing && !existing.autoFromSolo)
+          return send(res, 409, { error: `You already have a claim for "${exp.title}" in this room (${existing.verdict}) — withdraw it first if you want to claim it again. Nothing in this batch was claimed.` });
+        items.push({ expId, title: null, points: null,
+          upgrade: existing || null, fromSolo: hasDone(me, expId) });
       }
       if (body.customTitle) {
         const title = String(body.customTitle).trim().slice(0, 90);
@@ -618,55 +687,102 @@ const server = http.createServer(async (req, res) => {
             : 'That experience cannot be added to Yolo-X. Nothing in this batch was claimed.' });
           if (m.verdict === 'held') return send(res, 400, { error: 'That wording needs owner review before it can be used. Try rephrasing. Nothing in this batch was claimed.' });
           const norm = s2 => String(s2 || '').trim().toLowerCase().replace(/\s+/g, ' ');
-          if (db.rooms.some(r => r.claims.some(c => c.playerId === me.id && !c.expId && norm(c.title) === norm(title))))
-            return send(res, 409, { error: 'You already have an active claim for that experience — unselect it first if you want to claim it again. Nothing in this batch was claimed.' });
+          if (room.claims.some(c => c.playerId === me.id && !c.expId && norm(c.title) === norm(title)))
+            return send(res, 409, { error: 'You already have an active claim for that experience in this room — withdraw it first if you want to claim it again. Nothing in this batch was claimed.' });
           // A written-in copy of a catalog experience must go through the
-          // checklist, so it cannot bypass the one-selection-per-user lock
-          // (including duplicating an item in this same batch).
+          // checklist (solo ticks already count here automatically), so it
+          // cannot duplicate an item in this room or this batch.
           const catalogMatch = catalogAll().find(e => norm(e.title) === norm(title));
-          if (catalogMatch) return send(res, 409, { error: (hasDone(me, catalogMatch.id) || hasClaimed(me.id, catalogMatch.id) || expIds.includes(catalogMatch.id))
-            ? `You have already selected "${catalogMatch.title}" — unselect it first if you want to pick it again. Nothing in this batch was claimed.`
+          if (catalogMatch) return send(res, 409, { error: (claimInRoom(room, me.id, catalogMatch.id) || expIds.includes(catalogMatch.id))
+            ? `"${catalogMatch.title}" already counts in this room — no need to write it in. Nothing in this batch was claimed.`
             : `"${catalogMatch.title}" is in the checklist — select it there instead of writing it in. Nothing in this batch was claimed.` });
           items.push({ expId: null, title, points: 10 });
         }
       }
       if (!items.length)
-        return send(res, 400, { error: 'Tick at least one available experience in the room checklist — or write your own.' });
+        return send(res, 400, { error: 'Tick at least one experience in the room checklist — or write your own. (Solo ticks already count here automatically.)' });
       if (items.length > MAX_BATCH)
         return send(res, 400, { error: `Claim up to ${MAX_BATCH} experiences at a time — you selected ${items.length}. Nothing was claimed; split it into two batches.` });
       const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
       if (photo && photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image. Nothing was claimed.' });
-      // All validation passed — create every claim (batch order preserved,
-      // newest batch on top) and tick each catalog experience exactly once.
+      // All validation passed. New claims are created pending (newest batch
+      // on top) and tick the experience exactly once — total points are
+      // never double-counted for an already-ticked solo pick. Auto claims
+      // in the batch are upgraded in place with the photo (verdicts kept).
       const now = Date.now();
-      const claims = items.map(it => ({ id: uid(), playerId: me.id, expId: it.expId, title: it.title,
-        points: it.points, photo, verdict: 'pending', votes: {}, verdicts: {}, createdAt: now }));
-      room.claims = claims.concat(room.claims);
+      const newClaims = [];
+      let upgraded = 0;
       me.done = me.done || {};
-      for (const it of items) if (it.expId) me.done[it.expId] = true;
-      const pendingPts = claims.reduce((sum, c) => sum + claimPoints(c), 0);
+      for (const it of items) {
+        if (it.upgrade) {
+          if (photo) it.upgrade.photo = photo;
+          it.upgrade.autoFromSolo = false;
+          it.upgrade.fromSoloTick = true;
+          upgraded += 1;
+        } else {
+          newClaims.push({ id: uid(), playerId: me.id, expId: it.expId, title: it.title,
+            points: it.points, photo, verdict: 'pending', votes: {}, verdicts: {},
+            fromSoloTick: !!it.fromSolo, createdAt: now });
+        }
+        if (it.expId) {
+          me.done[it.expId] = true;
+          room.claimOptOuts = (room.claimOptOuts || [])
+            .filter(o => !(o.playerId === me.id && o.expId === it.expId));
+        }
+      }
+      room.claims = newClaims.concat(room.claims);
+      // A manual claim also ticks the experience solo, so it picks up
+      // automatically in the player's other rooms too.
+      ensureAutoClaimsEverywhere(me);
+      const pendingPts = newClaims.reduce((sum, c) => sum + claimPoints(c), 0);
       await save();
-      return send(res, 200, { ...stateFor(me, owner),
-        notice: items.length === 1
-          ? `Claimed "${items[0].title || expById(items[0].expId).title}" — pending friends' believe/challenge (+${pendingPts} comp pts for now).`
-          : `Claimed ${items.length} experiences — pending friends' believe/challenge (+${pendingPts} comp pts for now).` });
+      const parts = [];
+      if (newClaims.length) parts.push(newClaims.length === 1
+        ? `Claimed "${newClaims[0].title || expById(newClaims[0].expId).title}" — pending friends' believe/challenge (+${pendingPts} comp pts for now).`
+        : `Claimed ${newClaims.length} experiences — pending friends' believe/challenge (+${pendingPts} comp pts for now).`);
+      if (upgraded) parts.push(`Photo proof added to ${upgraded} solo pick${upgraded === 1 ? '' : 's'} already counting here.`);
+      return send(res, 200, { ...stateFor(me, owner), notice: parts.join(' ') });
     }
     if (p === '/api/rooms/unclaim') {
-      // Withdraw own claim (challenged, mistaken, or any state): removes the
-      // claim with its votes/verdicts and competition points — full if
-      // verified, quarter if challenged, pending share if pending — and
-      // unselects the experience so it can be selected again later, fresh
-      // (a reclaim goes through believe/challenge again from scratch).
+      // Withdraw own claim from THIS room (challenged, mistaken, or any
+      // state): removes the claim with its votes/verdicts/photo and its
+      // competition points here — full if verified, quarter if challenged,
+      // pending share if pending. The solo tick and total points stay, and
+      // an opt-out stops the solo pick being auto-picked-up again in this
+      // room (manually claiming it again clears the opt-out and goes
+      // through believe/challenge fresh). To remove the experience
+      // entirely, unselect it in Solo — that also removes room claims.
       if (needRoom()) return;
       const claim = room.claims.find(c => c.id === body.claimId) ||
         room.claims.find(c => c.playerId === me.id && body.expId && c.expId === body.expId);
       if (!claim) return send(res, 404, { error: 'Claim not found in this room.' });
-      if (claim.playerId !== me.id) return send(res, 403, { error: 'Only the claimer can unselect their claim.' });
+      if (claim.playerId !== me.id) return send(res, 403, { error: 'Only the claimer can withdraw their claim.' });
       const title = claim.title || (expById(claim.expId) || {}).title || 'that experience';
       room.claims = room.claims.filter(c => c.id !== claim.id);
-      if (claim.expId) { me.done = me.done || {}; delete me.done[claim.expId]; }
+      if (claim.expId) {
+        room.claimOptOuts = room.claimOptOuts || [];
+        if (!optedOut(room, me.id, claim.expId))
+          room.claimOptOuts.push({ playerId: me.id, expId: claim.expId });
+      }
       await save(); return send(res, 200, { ...stateFor(me, owner),
-        notice: `Unselected "${title}" — claim and its points removed. You can select it again later.` });
+        notice: claim.expId
+          ? `Withdrew "${title}" from this room — its competition points here are removed. Your solo tick and total points stay; claim it again here any time.`
+          : `Withdrew "${title}" — claim and its competition points removed.` });
+    }
+    if (p === '/api/rooms/claim-photo') {
+      // Add/replace photo proof on your own claim — e.g. an auto-picked-up
+      // solo pick, which counts unverified (75%) with no photo until
+      // friends believe it. Verdict and votes are untouched.
+      if (needRoom()) return;
+      const claim = room.claims.find(c => c.id === body.claimId);
+      if (!claim) return send(res, 404, { error: 'Claim not found in this room.' });
+      if (claim.playerId !== me.id) return send(res, 403, { error: 'Only the claimer can add photo proof to their claim.' });
+      const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
+      if (!photo) return send(res, 400, { error: 'Choose a photo first.' });
+      if (photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image.' });
+      claim.photo = photo;
+      await save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: `Photo proof added to "${claim.title || (expById(claim.expId) || {}).title}" — friends can believe or challenge it.` });
     }
     if (p === '/api/rooms/vote') { // yes/no: have you done it too / believe the claim context
       if (needRoom()) return;
@@ -683,6 +799,28 @@ const server = http.createServer(async (req, res) => {
       const believes = vals.filter(v => v === 'believe').length, challenges = vals.filter(v => v === 'challenge').length;
       claim.verdict = challenges > believes ? 'challenged' : (believes > 0 ? 'verified' : 'pending');
       await save(); return send(res, 200, stateFor(me, owner));
+    }
+    if (p === '/api/rooms/verdict-all') {
+      // Believe all of a friend's pending auto-picked-up solo picks in this
+      // room at once (they can arrive dozens at a time). Manual claims and
+      // already-judged entries are untouched; challenge stays per-claim.
+      if (needRoom()) return;
+      const target = db.players.find(x => x.id === body.playerId);
+      if (!target || !room.memberIds.includes(target.id)) return send(res, 400, { error: 'Pick a friend in this room.' });
+      if (target.id === me.id) return send(res, 400, { error: 'Friends judge your solo picks — you cannot verify your own.' });
+      let believed = 0;
+      for (const claim of room.claims) {
+        if (claim.playerId !== target.id || !claim.autoFromSolo || claim.verdict !== 'pending') continue;
+        claim.verdicts[me.id] = 'believe';
+        const vals = Object.values(claim.verdicts);
+        const believes = vals.filter(v => v === 'believe').length;
+        const challenges = vals.filter(v => v === 'challenge').length;
+        claim.verdict = challenges > believes ? 'challenged' : 'verified';
+        believed += 1;
+      }
+      if (!believed) return send(res, 400, { error: `${target.name} has no unverified solo picks waiting in this room.` });
+      await save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: `Believed ${believed} of ${target.name}'s solo picks — full competition points for those. ✓` });
     }
     if (p === '/api/rooms/invite') {
       if (needRoom()) return;
@@ -722,6 +860,14 @@ const server = http.createServer(async (req, res) => {
           pl.done = pl.done || {}; pl.done[inv.expId] = true;
           room.claims.unshift({ id: uid(), playerId: pid, expId: inv.expId, title: null, points: null, photo: null,
             verdict: 'verified', votes: {}, verdicts: {}, fromPlan: inv.id, createdAt: Date.now() });
+          room.claimOptOuts = (room.claimOptOuts || [])
+            .filter(o => !(o.playerId === pid && o.expId === inv.expId));
+        }
+        // The completed experience is now a solo tick too, so it picks up
+        // automatically in both players' other rooms.
+        for (const pid of [inv.fromId, inv.toId]) {
+          const pl = db.players.find(x => x.id === pid);
+          if (pl) ensureAutoClaimsEverywhere(pl);
         }
       } else return send(res, 400, { error: 'That action is not available for this invite.' });
       await save(); return send(res, 200, stateFor(me, owner));
@@ -761,7 +907,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/retire') {
         const e = expById(body.expId); if (!e) return send(res, 404, { error: 'Experience not found.' });
         if (body.retire) { db.retired[e.id] = true; db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${e.title}" retired — too common now. Earned points kept. Catalog: ${activeCatalog().length}.` }); }
-        else { delete db.retired[e.id]; db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${e.title}" restored to the catalog (${activeCatalog().length} experiences).` }); }
+        else { delete db.retired[e.id]; db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${e.title}" restored to the catalog (${activeCatalog().length} experiences).` }); syncAllAutoClaims(); }
         await save(); return send(res, 200, stateFor(me, owner));
       }
     }

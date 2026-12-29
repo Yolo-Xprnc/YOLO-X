@@ -16,10 +16,14 @@ No Muse account, no app install.
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).
   Capped at the top 150 rarest.
 - **Solo:** mix interests and work through a checklist grouped by category —
-  tick what you have done. One active tick per user+experience (no repeats or
-  double points, enforced in the UI and on the server), but a tick can be
-  unselected — e.g. ticked by mistake — which removes its points and frees it
-  to be selected again later. Uniqueness score +
+  tick what you have done. One tick per user+experience (total points counted
+  exactly once, enforced in the UI and on the server). Solo picks are
+  **picked up automatically in every room you are in** as unverified claims
+  worth 75% competition points until friends believe them (full points),
+  or quarter points if challenged — no need to claim them again in the room.
+  A tick can be unselected — e.g. ticked by mistake — which removes its
+  total points and its claims/competition points in every room.
+  Uniqueness score +
   tier (Just Getting Started → Living Legend) in the Solo score panel, and
   where you stand among players. The tier label is not shown in the main
   header/first page, room leaderboard or Dashboard badge holders — those show
@@ -41,25 +45,37 @@ No Muse account, no app install.
   right after picking a name + PIN, with no code to re-enter. Codes are
   case-insensitive, already-members just land in the room, and a broken or
   unknown code shows a clear message. Manual 6-character code entry still
-  works too. Claim experiences with
-  photo proof, friends vote yes/no ("done it too?") and believe/challenge the proof
-  (verified = full competition points, challenged = quarter), leaderboard (highest competition points on top, 🏆/🥇🥈🥉 and 👑 for #1). Rooms
-  have the same checklist grouped by category: tick as many available
-  experiences as you like (multi-select, with a live "N selected" summary) and
-  claim them all together in one batch — one optional photo proof attaches to
-  the whole batch, and a written-in custom experience can ride along in the
-  same claim (max 20 per batch). Batch claims are all-or-nothing: if anything
-  in the selection conflicts (already ticked/claimed, duplicate, retired),
-  the whole batch is rejected naming the conflict, with no partial claims.
-  Anything you already ticked (solo) or claimed in the
-  room shows its state (ticked / claimed pending, verified or challenged) and
-  cannot be selected again while active. Tapping it unselects it: the claim,
-  its votes/verdicts and its competition points (full if verified, quarter if
-  challenged, pending share if pending) are removed, and it can be selected
-  again later — a reclaim goes through believe/challenge fresh. The server
-  rejects any repeat active selection/claim for the same user, including
-  written-in copies of catalog experiences. Unselecting a shared-plan
-  completion removes your tick/claim/points; the group moment stays in history.
+  works too. **Competition points** are per room: **verified claims = full
+  points, unverified solo picks & pending claims = 75%, challenged =
+  quarter**. Solo picks appear in the room automatically as unverified
+  claims (photo proof optional — add it on the claim any time); friends vote
+  yes/no ("done it too?") and believe/challenge each one, or believe all of
+  a friend's waiting solo picks at once. New solo ticks pick up in all your
+  rooms, joining/creating a room picks up your existing solo ticks, and
+  solo ticks recorded before this feature pick up on server startup — so
+  nobody has to re-claim what they already ticked. Where a claim already
+  exists in the room (manual, verified, challenged), that status governs and
+  no duplicate is created; total points are never double-counted.
+  Leaderboard: highest competition points on top, 🏆/🥇🥈🥉 and 👑 for #1.
+  Rooms have the same checklist grouped by category, showing each
+  experience's state for you. Manual claiming is for experiences you have
+  not ticked yet: select as many as you like (multi-select, live "N
+  selected" summary) and claim them together in one batch — one optional
+  photo proof attaches to the whole batch, and a written-in custom
+  experience can ride along (max 20 per batch). Batch claims are
+  all-or-nothing: a conflict (duplicate active claim in this room, retired)
+  rejects the whole batch naming the conflict, with no partial claims.
+  Claiming also ticks the experience solo, so it then counts automatically
+  in your other rooms too; the same experience counting in another room is
+  fine (competition points are per room), but a duplicate claim in the same
+  room is rejected, including written-in copies of catalog experiences.
+  Tapping a counting item **withdraws it from this room only**: the claim,
+  its votes/verdicts/photo and its competition points here are removed, it
+  is not auto-picked-up again in this room, and your solo tick and total
+  points stay — claim it here again any time to go through
+  believe/challenge fresh. Unselecting the solo tick (Solo tab) removes the
+  experience entirely, including its claims in every room; a shared-plan
+  group moment stays in history.
   **Deleting a room:** the room's creator can delete their own room from its
   Together card, and the app owner can delete any room from the Owner tab
   (below) — nobody else can, enforced on the server. Deletion needs a strong
