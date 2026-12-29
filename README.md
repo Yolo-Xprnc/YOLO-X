@@ -15,13 +15,19 @@ No Muse account, no app install.
   Festivals & Carnivals, Sports, Creatives, Local City — Dubai & Abu Dhabi with 25,
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).
   Capped at the top 150 rarest.
-- **Solo:** mix interests, Done it / Never, uniqueness score + tier
-  (Just Getting Started → Living Legend), where you stand among players.
+- **Solo:** mix interests and work through a checklist grouped by category —
+  tick what you have done. Ticks are one-way: once a user ticks an experience it
+  is locked for them, cannot be unticked or picked again, and its points are
+  earned only once (enforced in the UI and on the server). Uniqueness score +
+  tier (Just Getting Started → Living Legend), where you stand among players.
 - **Together:** create a room, share the 6-character code, claim experiences with
   photo proof, friends vote yes/no ("done it too?") and believe/challenge the proof
-  (verified = full competition points, challenged = quarter), leaderboard.
+  (verified = full competition points, challenged = quarter), leaderboard. The
+  claim picker only offers experiences you have not ticked yet, and the server
+  rejects claiming one you already ticked/claimed.
 - **Invites:** invite a friend to do an experience together; accepted = shared plan;
-  "We did it!" awards both of you and records a group moment.
+  "We did it!" awards both of you and records a group moment. You cannot invite
+  (or be invited) to redo an experience either of you has already ticked.
 - **Level Up:** quick wins and legendary quests ranked by points gained, each tied to
   a real place to do it.
 - **Moderation:** suicide/self-harm, assisted murder, killing/homicide, rape/sexual

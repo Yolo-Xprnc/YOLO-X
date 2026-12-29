@@ -74,6 +74,11 @@ function readBody(req) {
 const auth = req => db.players.find(p => p.token && p.token === req.headers['x-token']);
 const isOwner = req => req.headers['x-owner-key'] === OWNER_KEY;
 const roomOf = id => db.rooms.find(r => r.id === id);
+// One-way ticks: once a user ticks/claims an experience it is theirs for good —
+// they cannot pick it again, untick it, or earn its points twice.
+const hasDone = (player, expId) => !!(player && expId && (player.done || {})[expId]);
+const hasClaimed = (playerId, expId) => !!expId && db.rooms.some(r =>
+  r.claims.some(c => c.playerId === playerId && c.expId === expId));
 function publicPlayer(p) { const pts = scoreOf(p); return { id: p.id, name: p.name, points: pts, tier: tier(pts), doneCount: Object.keys(p.done || {}).length }; }
 function claimPoints(claim) {
   const e = expById(claim.expId); const base = e ? e.points : (claim.points || 10);
@@ -166,7 +171,10 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/toggle-done') {
       const e = expById(body.expId); if (!e || db.retired[e.id]) return send(res, 404, { error: 'Experience not in catalog.' });
       me.done = me.done || {};
-      if (body.done) me.done[e.id] = true; else delete me.done[e.id];
+      if (!body.done) return send(res, 409, { error: 'Ticks are permanent on Yolo-X — a ticked experience cannot be unticked or picked again.' });
+      if (hasDone(me, e.id) || hasClaimed(me.id, e.id))
+        return send(res, 409, { error: `You have already ticked "${e.title}" — each experience can only be picked once.` });
+      me.done[e.id] = true;
       save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/create') {
@@ -196,8 +204,13 @@ const server = http.createServer(async (req, res) => {
           ? 'We are really glad you are here. If things feel heavy, please talk to someone you trust or a local helpline — you matter more than any score.'
           : 'That experience cannot be added to Yolo-X.' });
         if (m.verdict === 'held') return send(res, 400, { error: 'That wording needs owner review before it can be used. Try rephrasing.' });
+        const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (db.rooms.some(r => r.claims.some(c => c.playerId === me.id && !c.expId && norm(c.title) === norm(title))))
+          return send(res, 409, { error: 'You have already claimed that experience — each one can only be picked once.' });
         expId = null; points = 10;
       } else if (!expById(expId)) return send(res, 404, { error: 'Pick an experience from the catalog, or write your own.' });
+      else if (hasDone(me, expId) || hasClaimed(me.id, expId))
+        return send(res, 409, { error: `You have already ticked "${expById(expId).title}" — it cannot be claimed again.` });
       const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
       if (photo && photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image.' });
       room.claims.unshift({ id: uid(), playerId: me.id, expId, title, points, photo,
@@ -225,7 +238,15 @@ const server = http.createServer(async (req, res) => {
       if (needRoom()) return;
       const to = db.players.find(x => x.id === body.toId);
       if (!to || !room.memberIds.includes(to.id)) return send(res, 400, { error: 'Pick a friend in this room.' });
-      if (!expById(body.expId)) return send(res, 404, { error: 'Pick an experience.' });
+      const exp = expById(body.expId);
+      if (!exp) return send(res, 404, { error: 'Pick an experience.' });
+      if (hasDone(me, exp.id) || hasClaimed(me.id, exp.id))
+        return send(res, 409, { error: `You have already ticked "${exp.title}" — pick one you have not done yet to do together.` });
+      if (hasDone(to, exp.id) || hasClaimed(to.id, exp.id))
+        return send(res, 409, { error: `${to.name} has already ticked "${exp.title}" — pick an experience neither of you has done.` });
+      if (room.invites.some(i => i.expId === exp.id && (i.status === 'pending' || i.status === 'accepted') &&
+          ((i.fromId === me.id && i.toId === to.id) || (i.fromId === to.id && i.toId === me.id))))
+        return send(res, 409, { error: `You already have a live invite with ${to.name} for "${exp.title}".` });
       room.invites.unshift({ id: uid(), fromId: me.id, toId: to.id, expId: body.expId, status: 'pending', createdAt: Date.now() });
       save(); return send(res, 200, stateFor(me, owner));
     }
@@ -233,16 +254,24 @@ const server = http.createServer(async (req, res) => {
       if (needRoom()) return;
       const inv = room.invites.find(i => i.id === body.inviteId); if (!inv) return send(res, 404, { error: 'Invite not found.' });
       if (inv.toId !== me.id && inv.fromId !== me.id) return send(res, 403, { error: 'Not your invite.' });
-      if (body.action === 'accept' && inv.toId === me.id) inv.status = 'accepted'; // becomes a shared plan
+      if (body.action === 'accept' && inv.toId === me.id) {
+        // Ticked it since the invite arrived? It cannot be picked again.
+        if (hasDone(me, inv.expId) || hasClaimed(me.id, inv.expId)) {
+          inv.status = 'declined'; save();
+          return send(res, 409, { error: 'You have already ticked that experience, so this invite has been closed — each experience can only be picked once.' });
+        }
+        inv.status = 'accepted'; // becomes a shared plan
+      }
       else if (body.action === 'decline' && inv.toId === me.id) inv.status = 'declined';
       else if (body.action === 'complete' && inv.status === 'accepted') {
         inv.status = 'completed';
         for (const pid of [inv.fromId, inv.toId]) {
           const pl = db.players.find(x => x.id === pid);
-          if (pl) { pl.done = pl.done || {}; pl.done[inv.expId] = true; }
-          if (!room.claims.some(c => c.playerId === pid && c.expId === inv.expId && c.fromPlan === inv.id))
-            room.claims.unshift({ id: uid(), playerId: pid, expId: inv.expId, title: null, points: null, photo: null,
-              verdict: 'verified', votes: {}, verdicts: {}, fromPlan: inv.id, createdAt: Date.now() });
+          // Award only players who have not already ticked/claimed it — no double points.
+          if (!pl || hasDone(pl, inv.expId) || hasClaimed(pid, inv.expId)) continue;
+          pl.done = pl.done || {}; pl.done[inv.expId] = true;
+          room.claims.unshift({ id: uid(), playerId: pid, expId: inv.expId, title: null, points: null, photo: null,
+            verdict: 'verified', votes: {}, verdicts: {}, fromPlan: inv.id, createdAt: Date.now() });
         }
       } else return send(res, 400, { error: 'That action is not available for this invite.' });
       save(); return send(res, 200, stateFor(me, owner));
