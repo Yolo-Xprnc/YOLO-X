@@ -1,0 +1,1 @@
+{"description":"Yolo-X — Get together. Do the unforgettable. Tick off the rarest life experiences, get a uniqueness rating, and do more of them with friends.","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"yolo-x","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
