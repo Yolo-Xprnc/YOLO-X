@@ -30,3 +30,15 @@ hr{border:none;border-top:1px solid #2e2d4d;margin:16px 0}
 .check-body{display:block}.check-title{display:block;font-size:18px;font-weight:700;margin-bottom:4px}
 .check-item.ticked .check-title{text-decoration:line-through;text-decoration-color:#2cb67d}
 .check-body .meta{display:block}
+details.room-group{background:#121126;border:1px solid #2e2d4d;border-radius:16px;padding:12px 14px;margin:10px 0}
+details.room-group summary{cursor:pointer;font-size:17px;padding:4px 0;list-style:none}
+details.room-group summary::-webkit-details-marker{display:none}
+details.room-group summary::before{content:"▸ ";color:#ff8906;font-weight:900}
+details.room-group[open] summary::before{content:"▾ "}
+.check-item.room-check{margin:8px 0}
+.check-item.room-check.selected{border-color:#ff8906;box-shadow:0 0 0 1px #ff8906}
+.check-item.room-check.selected .check-title{text-decoration:none}
+.badge.selected-badge{background:#ff8906;color:#0f0e17}
+.badge.pending{background:#ffd166;color:#0f0e17}
+.check-item.ticked{cursor:pointer}
+.check-item.ticked input[type=checkbox]{cursor:pointer}
