@@ -24,8 +24,14 @@ No Muse account, no app install.
 - **Together:** create a room, share the 6-character code, claim experiences with
   photo proof, friends vote yes/no ("done it too?") and believe/challenge the proof
   (verified = full competition points, challenged = quarter), leaderboard. Rooms
-  have the same checklist grouped by category: tick one available experience to
-  select it for claiming; anything you already ticked (solo) or claimed in the
+  have the same checklist grouped by category: tick as many available
+  experiences as you like (multi-select, with a live "N selected" summary) and
+  claim them all together in one batch — one optional photo proof attaches to
+  the whole batch, and a written-in custom experience can ride along in the
+  same claim (max 20 per batch). Batch claims are all-or-nothing: if anything
+  in the selection conflicts (already ticked/claimed, duplicate, retired),
+  the whole batch is rejected naming the conflict, with no partial claims.
+  Anything you already ticked (solo) or claimed in the
   room shows its state (ticked / claimed pending, verified or challenged) and
   cannot be selected again while active. Tapping it unselects it: the claim,
   its votes/verdicts and its competition points (full if verified, quarter if

@@ -413,34 +413,72 @@ const server = http.createServer(async (req, res) => {
     const needRoom = () => { if (!room || !room.memberIds.includes(me.id)) { send(res, 403, { error: 'Join the room first.' }); return true; } return false; };
 
     if (p === '/api/rooms/claim') {
+      // Single or batch claim: body.expIds (array, multi-select checklist)
+      // and/or legacy body.expId, plus optional body.customTitle written-in
+      // experience claimed in the same batch. One optional photo proof is
+      // attached to every claim in the batch. All-or-nothing: everything is
+      // validated before any claim is created, so a conflict anywhere in
+      // the batch rejects the whole batch with no partial claims/points.
       if (needRoom()) return;
-      let expId = body.expId, title = null, points = null;
+      const MAX_BATCH = 20;
+      const rawIds = Array.isArray(body.expIds) ? body.expIds
+        : (body.expId ? [body.expId] : []);
+      const expIds = rawIds.map(x => String(x));
+      const items = []; // {expId,title,points} title/points set for custom
+      if (new Set(expIds).size !== expIds.length) {
+        const dup = expIds.find((id, i) => expIds.indexOf(id) !== i);
+        const dupExp = expById(dup);
+        return send(res, 409, { error: `"${dupExp ? dupExp.title : dup}" appears twice in your selection — each experience can only be claimed once. Nothing was claimed.` });
+      }
+      for (const expId of expIds) {
+        const exp = expById(expId);
+        if (!exp || db.retired[expId])
+          return send(res, 404, { error: `"${exp ? exp.title : expId}" is not in the catalog (or has retired) — nothing was claimed. Refresh and pick again.` });
+        if (hasDone(me, expId) || hasClaimed(me.id, expId))
+          return send(res, 409, { error: `You have already selected "${exp.title}" — unselect it first if you want to claim it again. Nothing in this batch was claimed.` });
+        items.push({ expId, title: null, points: null });
+      }
       if (body.customTitle) {
-        title = String(body.customTitle).trim().slice(0, 90);
-        const m = moderate(title);
-        if (m.verdict === 'blocked') return send(res, 400, { error: m.selfHarm
-          ? 'We are really glad you are here. If things feel heavy, please talk to someone you trust or a local helpline — you matter more than any score.'
-          : 'That experience cannot be added to Yolo-X.' });
-        if (m.verdict === 'held') return send(res, 400, { error: 'That wording needs owner review before it can be used. Try rephrasing.' });
-        const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        if (db.rooms.some(r => r.claims.some(c => c.playerId === me.id && !c.expId && norm(c.title) === norm(title))))
-          return send(res, 409, { error: 'You already have an active claim for that experience — unselect it first if you want to claim it again.' });
-        // A written-in copy of a catalog experience must go through the
-        // checklist, so it cannot bypass the one-selection-per-user lock.
-        const catalogMatch = catalogAll().find(e => norm(e.title) === norm(title));
-        if (catalogMatch) return send(res, 409, { error: (hasDone(me, catalogMatch.id) || hasClaimed(me.id, catalogMatch.id))
-          ? `You have already selected "${catalogMatch.title}" — unselect it first if you want to pick it again.`
-          : `"${catalogMatch.title}" is in the checklist — select it there instead of writing it in.` });
-        expId = null; points = 10;
-      } else if (!expById(expId) || db.retired[expId]) return send(res, 404, { error: 'Pick an experience from the room checklist, or write your own.' });
-      else if (hasDone(me, expId) || hasClaimed(me.id, expId))
-        return send(res, 409, { error: `You have already selected "${expById(expId).title}" — unselect it first if you want to claim it again.` });
+        const title = String(body.customTitle).trim().slice(0, 90);
+        if (title) {
+          const m = moderate(title);
+          if (m.verdict === 'blocked') return send(res, 400, { error: m.selfHarm
+            ? 'We are really glad you are here. If things feel heavy, please talk to someone you trust or a local helpline — you matter more than any score.'
+            : 'That experience cannot be added to Yolo-X. Nothing in this batch was claimed.' });
+          if (m.verdict === 'held') return send(res, 400, { error: 'That wording needs owner review before it can be used. Try rephrasing. Nothing in this batch was claimed.' });
+          const norm = s2 => String(s2 || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          if (db.rooms.some(r => r.claims.some(c => c.playerId === me.id && !c.expId && norm(c.title) === norm(title))))
+            return send(res, 409, { error: 'You already have an active claim for that experience — unselect it first if you want to claim it again. Nothing in this batch was claimed.' });
+          // A written-in copy of a catalog experience must go through the
+          // checklist, so it cannot bypass the one-selection-per-user lock
+          // (including duplicating an item in this same batch).
+          const catalogMatch = catalogAll().find(e => norm(e.title) === norm(title));
+          if (catalogMatch) return send(res, 409, { error: (hasDone(me, catalogMatch.id) || hasClaimed(me.id, catalogMatch.id) || expIds.includes(catalogMatch.id))
+            ? `You have already selected "${catalogMatch.title}" — unselect it first if you want to pick it again. Nothing in this batch was claimed.`
+            : `"${catalogMatch.title}" is in the checklist — select it there instead of writing it in. Nothing in this batch was claimed.` });
+          items.push({ expId: null, title, points: 10 });
+        }
+      }
+      if (!items.length)
+        return send(res, 400, { error: 'Tick at least one available experience in the room checklist — or write your own.' });
+      if (items.length > MAX_BATCH)
+        return send(res, 400, { error: `Claim up to ${MAX_BATCH} experiences at a time — you selected ${items.length}. Nothing was claimed; split it into two batches.` });
       const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
-      if (photo && photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image.' });
-      room.claims.unshift({ id: uid(), playerId: me.id, expId, title, points, photo,
-        verdict: photo ? 'pending' : 'pending', votes: {}, verdicts: {}, createdAt: Date.now() });
-      if (expId) { me.done = me.done || {}; me.done[expId] = true; }
-      await save(); return send(res, 200, stateFor(me, owner));
+      if (photo && photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image. Nothing was claimed.' });
+      // All validation passed — create every claim (batch order preserved,
+      // newest batch on top) and tick each catalog experience exactly once.
+      const now = Date.now();
+      const claims = items.map(it => ({ id: uid(), playerId: me.id, expId: it.expId, title: it.title,
+        points: it.points, photo, verdict: 'pending', votes: {}, verdicts: {}, createdAt: now }));
+      room.claims = claims.concat(room.claims);
+      me.done = me.done || {};
+      for (const it of items) if (it.expId) me.done[it.expId] = true;
+      const pendingPts = claims.reduce((sum, c) => sum + claimPoints(c), 0);
+      await save();
+      return send(res, 200, { ...stateFor(me, owner),
+        notice: items.length === 1
+          ? `Claimed "${items[0].title || expById(items[0].expId).title}" — pending friends' believe/challenge (+${pendingPts} comp pts for now).`
+          : `Claimed ${items.length} experiences — pending friends' believe/challenge (+${pendingPts} comp pts for now).` });
     }
     if (p === '/api/rooms/unclaim') {
       // Withdraw own claim (challenged, mistaken, or any state): removes the
