@@ -1,5 +1,18 @@
 let S = null; // server state
 let selectedCats = new Set();
+// Less scrolling/ticking: search + one-category-at-a-time filters for the
+// Solo checklist and each room's activities. Kept in module state so a
+// re-render after ticking does not lose your place or your search.
+let soloQuery='', soloCat='All', soloShow='all'; // soloShow: all|left|done
+let roomQuery={}, roomCat={}; // roomId -> search text / category ('All' default)
+const matchesQuery=(e,q)=>{ q=(q||'').trim().toLowerCase(); if(!q) return true;
+  const hay=(e.title+' '+e.place+' '+e.category).toLowerCase();
+  return q.split(/\s+/).every(w=>hay.includes(w)); };
+// Tap anywhere on a compact row to tick/select it (not just the checkbox).
+// Clicks on the hint expander, links, buttons or the checkbox itself are
+// left alone.
+window.rowTap=(ev,el)=>{ if(ev.target.closest('details,a,button,input,label')) return;
+  const box=el.querySelector('input[type=checkbox]'); if(box) box.click(); };
 let selectedRoomExp = {}; // roomId -> Set of expIds chosen in that room's checklist (multi-select, for batch claiming)
 let ownerKey = sessionStorage.getItem('yolox-owner') || '';
 // Shareable room invite links: /?room=CODE (case-insensitive). Opening one
@@ -118,6 +131,31 @@ function badgeIcons(badges){
     ` <span class="player-badge" title="${esc(b.label)} — ${esc(b.description)}" aria-label="${esc(b.label)} badge">${esc(b.icon)}</span>`).join('');
 }
 const BADGE_LEGEND = '🧭 All-rounder = at least 1 crossed off from each category · ⭐ 10+ club = more than 10 crossed off in total';
+// Vibrant redesign: every category has its own colour pair + icon, used on
+// category cards/chips, checklist rows, progress bars and dashboard rows.
+// Colours are bright on the deep-plum base (all >4.5:1 on cards) and take
+// dark-plum text when used as a filled chip.
+const CAT_STYLE = {
+  'Hosting & Social':      {icon:'🥂', c:'#ff5d73', c2:'#ffb347'},
+  'Festivals & Carnivals': {icon:'🎪', c:'#e93fd8', c2:'#8b5cf6'},
+  'Sports':                {icon:'🏅', c:'#a3e635', c2:'#2ee6c8'},
+  'Creatives':             {icon:'🎨', c:'#c084fc', c2:'#f472b6'},
+  'Local City':            {icon:'🌆', c:'#ffd166', c2:'#fb923c'},
+  'Wild Earth':            {icon:'🌋', c:'#fb923c', c2:'#a3e635'},
+  'Ocean & Ice':           {icon:'🌊', c:'#38bdf8', c2:'#2ee6c8'},
+  'Heights & Speed':       {icon:'🪂', c:'#818cf8', c2:'#38bdf8'},
+  'Food & Drink':          {icon:'🍜', c:'#fb7185', c2:'#ffd166'},
+  'People & Culture':      {icon:'🌍', c:'#2ee6c8', c2:'#ffd166'},
+  'Body & Mind':           {icon:'🧘', c:'#f472b6', c2:'#818cf8'},
+};
+const catStyle = c => CAT_STYLE[c] || {icon:'✨', c:'#ffd166', c2:'#ff5d73'};
+const catVars = c => { const v=catStyle(c); return `--cat:${v.c};--cat2:${v.c2}`; };
+const catLabel = c => `${catStyle(c).icon} ${esc(c)}`;
+const catPill = c => `<span class="cat-pill" style="${catVars(c)}">${catLabel(c)}</span>`;
+// Rarity colour-coding for points: legendary glows gold/purple, rare pink,
+// uncommon teal, everyday sky. Thresholds span the catalog's 4-18 points.
+const rarityClass = pts => pts>=15?'rarity-legendary':pts>=12?'rarity-rare':pts>=9?'rarity-uncommon':'rarity-everyday';
+const ptsHtml = e => `<span class="pts ${rarityClass(e.points)}" title="${e.points} rarity points">+${e.points}</span>`;
 // Helpful hints + booking/info links for how to actually tick an experience.
 // Catalog entries carry hint + link {label,url}; promoted entries without
 // them get a generic fallback. External links open in a new tab; prices and
@@ -138,6 +176,8 @@ function standing(){
   return `Top ${pct}% of ${S.playerCount} players worldwide on Yolo-X`;
 }
 function render(){
+  const openKeep=[...document.querySelectorAll('details[data-keep][open]')].map(d=>d.dataset.keep);
+  const scrollY=window.scrollY;
   const loggedIn = !!S.me;
   $('auth').classList.toggle('hidden', loggedIn);
   $('tabs').classList.toggle('hidden', !loggedIn);
@@ -149,7 +189,7 @@ function render(){
   $('userCount').textContent = `👥 ${uniqueUsers} unique player${uniqueUsers===1?'':'s'}`;
   // Header/first page: name, badges and points only — no uniqueness tier
   // label here. Tier stays in the Solo score panel.
-  $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)}${badgeIcons(S.me.badges)} · ${S.me.points} pts</span>` : '';
+  $('meBar').innerHTML = loggedIn ? `<span class="me-pill">${esc(S.me.name)}${badgeIcons(S.me.badges)} · <b>${S.me.points} pts</b></span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
   const note = $('inviteNote');
@@ -163,6 +203,10 @@ function render(){
   if(!loggedIn) return;
   if(!selectedCats.size) S.categories.forEach(c=>selectedCats.add(c));
   renderTogether(); renderDashboard(); renderSolo(); renderLevelUp(); renderSubmit(); renderOwner();
+  // Restore expanded sections + scroll position so ticking/claiming does
+  // not collapse the room you were in or throw you back to the top.
+  for(const k of openKeep){ const d=document.querySelector(`details[data-keep="${k}"]`); if(d) d.open=true; }
+  if(scrollY) window.scrollTo(0,scrollY);
 }
 const isDone = e => !!(S.me.done||{})[e.id];
 // Solo checklist item: one tick per user+experience (total points counted
@@ -171,33 +215,22 @@ const isDone = e => !!(S.me.done||{})[e.id];
 // removes total points and its claims/comp in every room.
 function expCard(e){
   const done = isDone(e);
-  return `<div class="check-item${done?' ticked':''}">
+  return `<div class="check-item compact${done?' ticked':''}" style="${catVars(e.category)}" onclick="rowTap(event,this)">
     <input type="checkbox" ${done?'checked':''} onchange="tickDone('${e.id}',this)"
       aria-label="${done?'Ticked — unselect: ':'Tick as done: '}${esc(e.title)}">
-    <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${done?' <span class="badge verified">Done ✓</span>':''}</span>
-    <span class="meta">${esc(e.place)}<br>
-    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X${done?' · ticked — counts automatically in your rooms (75% comp until friends believe it); tap checkbox to unselect (points removed)':''}</span>
+    <span class="check-body"><span class="check-title">${esc(e.title)} ${ptsHtml(e)}${done?' <span class="badge verified">Done ✓</span>':''}</span>
+    <span class="meta">${catPill(e.category)} ${esc(e.place)} · ${e.pctDone}% have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X</span>
     ${hintHtml(e)}</span></div>`;
 }
-window.tickDone=(id,box)=>{
-  const e=S.catalog.find(x=>x.id===id), title=e?e.title:'this experience';
-  if(box.checked){
-    if(!confirm(`Tick "${title}" as done?\n\nIt will count automatically in every room you are in — 75% competition points until friends believe it, full points once believed. You can unselect it later if you ticked by mistake.`)){
-      box.checked=false; return;
-    }
-    act('/api/toggle-done',{expId:id,done:true});
-  } else {
-    if(!confirm(`Unselect "${title}"?\n\nIts ${e?e.points:''} total points will be removed, along with its competition points and claims in every room. You can select it again later.`)){
-      box.checked=true; return;
-    }
-    act('/api/toggle-done',{expId:id,done:false});
-  }
-};
-// Kept for Level Up's "I did it" button — same tick, with confirmation.
+// No confirmation dialog per tick — tap to tick, tap again to unselect
+// (that is the undo). Batch tick-all still confirms, since it is many.
+window.tickDone=(id,box)=>{ const row=box.closest('.check-item');
+  if(row&&box.checked){ row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop'); }
+  act('/api/toggle-done',{expId:id,done:box.checked}); };
+// Kept for Level Up's "I did it" button — same instant tick.
 window.toggleDone=(id,done)=>{
   const e=S.catalog.find(x=>x.id===id);
   if(e && isDone(e)) return toast('Already ticked — it already counts in your rooms automatically.');
-  if(!confirm(`Tick "${e?e.title:'this experience'}" as done?\n\nIt will count automatically in every room you are in — 75% competition points until friends believe it. You can unselect it later if you ticked by mistake.`)) return;
   act('/api/toggle-done',{expId:id,done:true});
 };
 // Experiences grouped by category, in catalog order — used by the checklist
@@ -208,7 +241,35 @@ function groupedByCategory(list){
 function groupedOptions(list){
   if(!list.length) return '<option value="">All ticked — nothing left to pick 🎉</option>';
   return groupedByCategory(list).map(([cat,items])=>
-    `<optgroup label="${esc(cat)}">${items.map(e=>`<option value="${e.id}">${esc(e.title)} (+${e.points})</option>`).join('')}</optgroup>`).join('');
+    `<optgroup label="${catStyle(cat).icon} ${esc(cat)}">${items.map(e=>`<option value="${e.id}">${esc(e.title)} (+${e.points})</option>`).join('')}</optgroup>`).join('');
+}
+function soloVisible(){
+  return S.catalog.filter(e=>selectedCats.has(e.category)
+    && (soloCat==='All'||e.category===soloCat)
+    && matchesQuery(e,soloQuery)
+    && (soloShow==='all'||(soloShow==='done')===isDone(e)));
+}
+function soloDeckHtml(){
+  const visible=soloVisible();
+  const left=visible.filter(e=>!isDone(e));
+  const bar=`<div class="sticky-bar"><span><b>${S.me.doneCount}</b> ticked · <b>${S.me.points}</b> pts</span>
+    ${left.length?`<button class="small primary" onclick="tickMany('view')">✓ Tick all ${left.length} shown (+${left.reduce((sum,e)=>sum+e.points,0)})</button>`
+      :'<span class="hint">All shown ticked 🎉</span>'}</div>`;
+  // Default view: category grid with progress — tap a category instead of
+  // scrolling through all 132. Search / a chosen category / To-do / Done
+  // switch to a flat compact list you can tick straight from.
+  if(soloCat==='All' && !soloQuery.trim() && soloShow==='all'){
+    const cats=S.categories.filter(c=>selectedCats.has(c));
+    return `<div class="cat-grid">${cats.map(c=>{
+      const items=S.catalog.filter(e=>e.category===c), ticked=items.filter(isDone).length;
+      return `<button class="cat-card" style="${catVars(c)}" onclick="setSoloCat(decodeURIComponent('${encodeURIComponent(c)}'))">
+        <span class="cat-icon" aria-hidden="true">${catStyle(c).icon}</span><b>${esc(c)}</b><span>${ticked}/${items.length} ticked</span>
+        <span class="dash-bar"><span style="width:${items.length?Math.round(100*ticked/items.length):0}%"></span></span>
+        </button>`;}).join('')}</div>
+      <p class="hint">Tap a category, or search above to find and tick an experience directly. Tap any row to tick it — tap again to unselect.</p>${bar}`;
+  }
+  return (visible.length?visible.map(expCard).join('')
+    :'<p class="hint">Nothing matches — try a different search or category.</p>')+bar;
 }
 function renderSolo(){
   const mine=S.catalog.filter(e=>selectedCats.has(e.category));
@@ -221,27 +282,42 @@ function renderSolo(){
       :`— ${S.me.categoriesCovered}/${S.me.categoriesTotal} categories covered${missing.length?` · still to cross off: ${missing.map(esc).join(', ')}`:''}`}<br>
     ⭐ <b>10+ club</b> ${hasBadge('ten-plus')?'— earned! 🎉'
       :`— ${S.me.doneCount} crossed off · ${11-S.me.doneCount} more to join (more than 10 in total)`}</p>`;
+  $('scorePanel').classList.add('score-card');
   $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}${badgeIcons(S.me.badges)}</div>
-    <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked</span></p>
-    ${badgeProgress}
-    ${(()=>{ const left=mine.filter(e=>!isDone(e));
-      return left.length?`<button class="primary" onclick="tickMany('shown')">✓ Tick all ${left.length} shown (+${left.reduce((sum,e)=>sum+e.points,0)} pts)</button>
-      <p class="hint">Tick everything in your selected interests at once — up to all ${S.catalog.length} experiences. They count automatically in every room you are in (75% competition points until believed).</p>`
-      :'<p class="hint">🎉 Everything shown is ticked.</p>'; })()}
-    <p class="hint">Your checklist, grouped by category. Tick what you have done — solo picks are picked up automatically in every room you are in (75% competition points until friends believe them, full once believed, quarter if challenged). Ticked by mistake? Tap again to unselect — total and competition points are removed.</p>`;
-  $('chips').innerHTML=S.categories.map(c=>
-    `<button class="chip ${selectedCats.has(c)?'on':''}" onclick="toggleCat('${esc(c)}')">${esc(c)}</button>`).join('');
-  $('deck').innerHTML=groupedByCategory(mine).map(([cat,items])=>{
+    <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked. Solo picks count automatically in your rooms (75% comp until believed).</span></p>
+    ${badgeProgress}`;
+  // Sticky toolbar: search + show filter + category chips (one category at
+  // a time, with progress), so the checklist is never one giant scroll.
+  const catChip=c=>{
+    const items=c==='All'?mine:S.catalog.filter(e=>e.category===c);
     const ticked=items.filter(isDone).length;
-    const left=items.filter(e=>!isDone(e));
-    return `<section class="check-group"><h3>${esc(cat)} <span class="badge">${ticked}/${items.length} ticked</span></h3>
-      ${left.length?`<button class="small" onclick="tickMany('${esc(cat)}')">✓ Tick all ${left.length} left in ${esc(cat)} (+${left.reduce((sum,e)=>sum+e.points,0)} pts)</button>`:''}
-      ${items.map(expCard).join('')}</section>`;
-  }).join('')||'<p class="hint">Pick at least one interest.</p>';
+    return c==='All'
+      ? `<button class="chip ${soloCat===c?'on':''}" onclick="setSoloCat('All')">✨ All ${ticked}/${items.length}</button>`
+      : `<button class="chip cat-chip ${soloCat===c?'on':''}" style="${catVars(c)}" onclick="setSoloCat(decodeURIComponent('${encodeURIComponent(c)}'))">${catLabel(c)} ${ticked}/${items.length}</button>`;
+  };
+  $('chips').innerHTML=`<div class="toolbar">
+    <input id="soloSearch" type="search" placeholder="🔎 Search experiences — e.g. skydiving, Hatta, stage"
+      value="${esc(soloQuery)}" oninput="soloSearchInput(this)" aria-label="Search experiences">
+    <div class="chip-row">${['all','left','done'].map(v=>
+      `<button class="chip ${soloShow===v?'on':''}" onclick="setSoloShow('${v}')">${{all:'All',left:'To do',done:'Done ✓'}[v]}</button>`).join('')}
+      <span class="hint" id="soloCount"></span></div>
+    <div class="chip-row">${catChip('All')}${S.categories.filter(c=>selectedCats.has(c)).map(catChip).join('')}</div>
+    <details class="howto"><summary>Mix interests</summary>
+      <div>${S.categories.map(c=>
+        `<button class="chip cat-chip ${selectedCats.has(c)?'on':''}" style="${catVars(c)}" onclick="toggleCat(decodeURIComponent('${encodeURIComponent(c)}'))">${catLabel(c)}</button>`).join('')}</div>
+    </details></div>`;
+  $('deck').innerHTML=soloDeckHtml();
+  updateSoloCount();
 }
-window.toggleCat=c=>{ selectedCats.has(c)?selectedCats.delete(c):selectedCats.add(c); renderSolo(); };
+function updateSoloCount(){ const el=$('soloCount'); if(el) el.textContent=soloVisible().length+' shown'; }
+window.setSoloCat=c=>{ soloCat=c; renderSolo(); };
+window.setSoloShow=v=>{ soloShow=v; renderSolo(); };
+// Typing only re-renders the list, so the search box keeps focus.
+window.soloSearchInput=el=>{ soloQuery=el.value; $('deck').innerHTML=soloDeckHtml(); updateSoloCount(); };
+window.toggleCat=c=>{ selectedCats.has(c)?selectedCats.delete(c):selectedCats.add(c); if(soloCat!=='All'&&!selectedCats.has(soloCat)) soloCat='All'; renderSolo(); };
 window.tickMany=scope=>{
-  const pool=scope==='shown'?S.catalog.filter(e=>selectedCats.has(e.category))
+  const pool=scope==='view'?soloVisible()
+    :scope==='shown'?S.catalog.filter(e=>selectedCats.has(e.category))
     :S.catalog.filter(e=>e.category===scope);
   const left=pool.filter(e=>!isDone(e));
   if(!left.length) return toast('Everything there is already ticked 🎉');
@@ -259,10 +335,10 @@ function renderDashboard(){
   if(!d){ $('dashboard').innerHTML='<p class="hint">Dashboard loading…</p>'; return; }
   const mine=id=>(S.me.done||{})[id]?' <span class="badge verified">You ✓</span>':'';
   const bar=(n,max)=>`<span class="dash-bar"><span style="width:${max?Math.max(4,Math.round(100*n/max)):0}%"></span></span>`;
-  const row=(e,i,main,meta,max,n,showHow)=>`<div class="dash-row">
-    <span class="dash-rank">${i+1}</span>
-    <span class="dash-body"><span class="dash-title">${esc(e.title)} <span class="pts">+${e.points}</span>${mine(e.id)}</span>
-    <span class="meta">${esc(e.category)} · ${esc(e.place||'')} · ${meta}</span>${bar(n,max)}${showHow?hintHtml(e):''}</span>
+  const row=(e,i,main,meta,max,n,showHow)=>`<div class="dash-row" style="${catVars(e.category)}">
+    <span class="dash-rank rank-${i+1}">${['🥇','🥈','🥉'][i]||i+1}</span>
+    <span class="dash-body"><span class="dash-title">${esc(e.title)} ${ptsHtml(e)}${mine(e.id)}</span>
+    <span class="meta">${catPill(e.category)} ${esc(e.place||'')} · ${meta}</span>${bar(n,max)}${showHow?hintHtml(e):''}</span>
     <span class="dash-count">${main}</span></div>`;
   const commonMax=d.mostCommon.length?d.mostCommon[0].doneBy:0;
   const invitedMax=d.mostInvited.length?d.mostInvited[0].invites:0;
@@ -275,32 +351,32 @@ function renderDashboard(){
     <div class="dash-stat"><b>${d.roomCount}</b><span>rooms</span></div>
   </div>
   ${d.earlyDays?'<p class="hint">Early days — with few players, counts move fast. Percentages below are real Yolo-X players; “seed estimate” is the catalog’s starting guess at how rare each experience is in the wider world.</p>':''}
-  <section class="card"><h3>🏅 Badge holders</h3>
+  <section class="card dash-card accent-gold"><h3>🏅 Badge holders</h3>
     <p class="hint">${BADGE_LEGEND}</p>
     ${(()=>{ const holders=S.players.filter(p=>(p.badges||[]).length);
       return holders.length?holders.map((p,i)=>`<div class="dash-row">
-        <span class="dash-rank">${i+1}</span>
+        <span class="dash-rank rank-${i+1}">${['🥇','🥈','🥉'][i]||i+1}</span>
         <span class="dash-body"><span class="dash-title">${esc(p.name)}${badgeIcons(p.badges)}${p.id===S.me.id?' <span class="badge verified">You ✓</span>':''}</span>
         <span class="meta">${p.badges.map(b=>esc(b.icon)+' '+esc(b.label)).join(' · ')} · ${p.doneCount} crossed off · ${p.categoriesCovered}/${p.categoriesTotal} categories</span></span>
         <span class="dash-count">${p.points}</span></div>`).join('')
       :'<p class="hint">No badge holders yet — cross off at least 1 from each category, or more than 10 in total, and your name lands here.</p>'; })()}
   </section>
-  <section class="card"><h3>🔥 Most common — ticked by most players</h3>
+  <section class="card dash-card accent-fire"><h3>🔥 Most common — ticked by most players</h3>
     ${d.mostCommon.length?d.mostCommon.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),commonMax,e.doneBy)).join('')
       :'<p class="hint">Nothing ticked yet — be the first. Tick experiences in Solo or claim them in a room and they will rank here.</p>'}
   </section>
-  <section class="card"><h3>💌 Most invited — friends asking friends</h3>
+  <section class="card dash-card accent-pink"><h3>💌 Most invited — friends asking friends</h3>
     <p class="hint">Experiences people most invite another friend to do together.</p>
     ${d.mostInvited.length?d.mostInvited.map((e,i)=>row(e,i,`${e.invites}`,
       `${e.invites} invite${e.invites===1?'':'s'} · ${e.invitesAccepted} accepted · ${e.invitesCompleted} done together · ticked by ${e.doneBy} (${e.pctDoneReal}%)`,
       invitedMax,e.invites,true)).join('')
       :'<p class="hint">No invites yet — invite a friend to do an experience together from any room, and the most-wanted ones will rank here.</p>'}
   </section>
-  <section class="card"><h3>💎 Rarest in the catalog</h3>
+  <section class="card dash-card accent-violet"><h3>💎 Rarest in the catalog</h3>
     <p class="hint">Highest rarity points, lowest seed estimate — the legendary end of Yolo-X. Tap “💡 How to tick it” for practical hints and booking/info links.</p>
     ${d.rarestByCatalog.map((e,i)=>row(e,i,`+${e.points}`,tickMeta(e),d.rarestByCatalog[0].points,e.points,true)).join('')}
   </section>
-  <section class="card"><h3>🦄 Least ticked on Yolo-X</h3>
+  <section class="card dash-card accent-teal"><h3>🦄 Least ticked on Yolo-X</h3>
     <p class="hint">Fewest players have done these so far — tick one and you are officially rare here.</p>
     ${d.leastTicked.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),Math.max(1,commonMax),e.doneBy,true)).join('')}
   </section>
@@ -309,8 +385,8 @@ function renderDashboard(){
 function renderLevelUp(){
   const notDone=S.catalog.filter(e=>!(S.me.done||{})[e.id]).sort((a,b)=>b.points-a.points);
   const quick=notDone.filter(e=>e.points<=9).slice(0,5), big=notDone.slice(0,8);
-  const item=e=>`<div class="exp"><h4>${esc(e.title)} <span class="pts">+${e.points}</span></h4>
-    <div class="meta">${esc(e.place)} · only ${e.pctDone}% have done it<br>
+  const item=e=>`<div class="exp level-exp" style="${catVars(e.category)}"><h4>${esc(e.title)} ${ptsHtml(e)}</h4>
+    <div class="meta">${catPill(e.category)} ${esc(e.place)} · only ${e.pctDone}% have done it<br>
     Doing this takes you to <b>${S.me.points+e.points} pts</b></div>
     ${hintHtml(e)}
     <button class="small" onclick="toggleDone('${e.id}',true)">I did it ✓</button></div>`;
@@ -352,36 +428,69 @@ function roomSelection(r){
   selectedRoomExp[r.id]=sel;
   return sel;
 }
-function roomChecklist(r){
+function roomVisible(r){
+  const cat=roomCat[r.id]||'All', q=roomQuery[r.id]||'';
+  return S.catalog.filter(e=>(cat==='All'||e.category===cat)&&matchesQuery(e,q));
+}
+function roomListHtml(r){
   const sel=roomSelection(r);
   const item=e=>{
     const claim=myClaimIn(r,e.id), done=isDone(e), chosen=!claim&&sel.has(e.id);
     const badge=claim?(claim.autoFromSolo
         ?` <span class="badge ${esc(claim.verdict)}" data-badge>Solo pick · ${claim.verdict==='pending'?'unverified (75% comp)':esc(claim.verdict)}</span>`
-        :` <span class="badge ${esc(claim.verdict)}" data-badge>Claimed in this room · ${esc(claim.verdict)}</span>`)
-      :done?' <span class="badge" data-badge>Ticked solo — not counting in this room</span>'
+        :` <span class="badge ${esc(claim.verdict)}" data-badge>Claimed · ${esc(claim.verdict)}</span>`)
+      :done?' <span class="badge" data-badge>Ticked solo — not counting here</span>'
       :chosen?' <span class="badge selected-badge" data-badge>Selected</span>':' <span data-badge></span>';
-    const note=claim?(claim.autoFromSolo
-        ?'picked up automatically from your solo picks — friends can believe/challenge below; tap to withdraw from this room (solo tick stays)'
+    const note=claim?(claim.autoFromSolo?'auto solo pick — tap to withdraw from this room (solo tick stays)'
         :`claimed (${claim.verdict}) — tap to withdraw from this room (solo tick stays)`)
-      :done?'ticked solo but withdrawn here — select to claim it in this room again'
-      :chosen?'selected — claim it below with the rest of your picks':'tap to select for claiming';
-    return `<div class="check-item room-check${claim?' ticked':''}${chosen?' selected':''}" data-room-check="${r.id}" data-exp="${e.id}" data-solo="${done&&!claim?'1':''}">
+      :done?'ticked solo but withdrawn here — tap to claim here again'
+      :chosen?'selected — claim below':'tap to select';
+    return `<div class="check-item compact room-check${claim?' ticked':''}${chosen?' selected':''}" style="${catVars(e.category)}" data-room-check="${r.id}" data-exp="${e.id}" data-solo="${done&&!claim?'1':''}" onclick="rowTap(event,this)">
       <input type="checkbox" ${claim||chosen?'checked':''}
         onchange="${claim?`unselectRoomExp('${r.id}','${e.id}','${claim.id}',this)`:`selectRoomExp('${r.id}','${e.id}',this)`}"
         aria-label="${claim?'Counting in this room — withdraw: ':'Select to claim: '}${esc(e.title)}">
-      <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${badge}</span>
-      <span class="meta">${esc(e.place)} · ${e.pctDone}% have done this · <span data-note>${note}</span></span>
+      <span class="check-body"><span class="check-title">${esc(e.title)} ${ptsHtml(e)}${badge}</span>
+      <span class="meta">${catPill(e.category)} ${esc(e.place)} · ${e.pctDone}% have done this · <span data-note>${note}</span></span>
       ${hintHtml(e)}</span></div>`;
   };
-  return groupedByCategory(S.catalog).map(([cat,items])=>{
-    const doneCount=items.filter(isDone).length;
-    const picked=items.filter(e=>sel.has(e.id)).length;
-    return `<details class="check-group room-group"><summary><b>${esc(cat)}</b>
-      <span class="badge" data-group-badge="${r.id}" data-cat="${esc(cat)}">${doneCount}/${items.length} done${picked?` · ${picked} selected`:''}</span></summary>
-      ${items.map(item).join('')}</details>`;
-  }).join('');
+  const visible=roomVisible(r);
+  if(!visible.length) return '<p class="hint">Nothing matches — try a different search or category.</p>';
+  // Default: grouped by category, collapsed. Searching or picking one
+  // category gives a flat compact list to tick/select straight from.
+  if((roomCat[r.id]||'All')==='All' && !(roomQuery[r.id]||'').trim()){
+    return groupedByCategory(visible).map(([cat,items])=>{
+      const doneCount=items.filter(isDone).length;
+      const picked=items.filter(e=>sel.has(e.id)).length;
+      return `<details class="check-group room-group" style="${catVars(cat)}" data-keep="roomgroup-${r.id}-${esc(cat)}"><summary><b>${catLabel(cat)}</b>
+        <span class="badge" data-group-badge="${r.id}" data-cat="${esc(cat)}">${doneCount}/${items.length} done${picked?` · ${picked} selected`:''}</span></summary>
+        ${items.map(item).join('')}</details>`;
+    }).join('');
+  }
+  return visible.map(item).join('');
 }
+function roomCatChipsHtml(r){
+  const cat=roomCat[r.id]||'All';
+  const chip=c=>{
+    const items=c==='All'?S.catalog:S.catalog.filter(e=>e.category===c);
+    const ticked=items.filter(isDone).length;
+    return c==='All'
+      ? `<button class="chip ${cat===c?'on':''}" onclick="setRoomCat('${r.id}','All')">✨ All ${ticked}/${items.length}</button>`
+      : `<button class="chip cat-chip ${cat===c?'on':''}" style="${catVars(c)}" onclick="setRoomCat('${r.id}',decodeURIComponent('${encodeURIComponent(c)}'))">${catLabel(c)} ${ticked}/${items.length}</button>`;
+  };
+  return chip('All')+S.categories.map(chip).join('');
+}
+window.setRoomCat=(roomId,cat)=>{
+  roomCat[roomId]=cat;
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  $('roomList-'+roomId).innerHTML=roomListHtml(room);
+  $('roomChips-'+roomId).innerHTML=roomCatChipsHtml(room);
+};
+// Typing only re-renders the list, so the search box keeps focus.
+window.roomSearchInput=(roomId,el)=>{
+  roomQuery[roomId]=el.value;
+  const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
+  $('roomList-'+roomId).innerHTML=roomListHtml(room);
+};
 function claimSummaryHtml(r){
   const sel=[...roomSelection(r)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
   if(!sel.length) return 'Nothing selected yet — your solo picks already count here automatically; select experiences you have not ticked to claim them manually.';
@@ -447,6 +556,7 @@ window.selectRoomExp=(roomId,expId,box)=>{
   const el=document.querySelector(`[data-room-check="${roomId}"][data-exp="${expId}"]`);
   if(el){
     el.classList.toggle('selected',box.checked);
+    if(box.checked){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
     const solo=el.dataset.solo==='1'; // ticked solo, withdrawn from this room
     const badge=el.querySelector('[data-badge]');
     if(badge){ badge.className=box.checked?'badge selected-badge':(solo?'badge':'');
@@ -481,7 +591,7 @@ function roomHtml(r){
     const name=(r.members.find(m=>m.id===pid)||{}).name||claims[0].playerName||'Friend';
     return `<p><button class="small primary" onclick="believeAllSolo('${r.id}','${pid}','${esc(name)}',${claims.length})">Believe all ${claims.length} solo pick${claims.length===1?'':'s'} by ${esc(name)} ✓</button></p>`;
   }).join('');
-  return `<div class="card" id="room-${r.id}"><h3>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span></h3>
+  return `<div class="card room-card" id="room-${r.id}"><h3>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span></h3>
   <p class="hint">Share the invite link — friends sign in and land straight in this room, no code to type, no Muse needed.</p>
   <button class="small primary" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button>
   <span class="hint">${esc(roomInviteLink(r.code))}</span>
@@ -492,28 +602,33 @@ function roomHtml(r){
   <b>unverified solo picks & pending claims = 75%</b> · <b>challenged = quarter</b>.
   Solo picks are picked up automatically in every room you are in — no need to claim them again;
   friends believe or challenge them below to move them to full or quarter points.<br>${BADGE_LEGEND}</p>
-  <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total</td></tr>`).join('')}</table>
-  <details class="room-section"><summary>🎯 Show activities — checklist & claim <span class="badge" id="activitiesBadge-${r.id}">${selCount?`${selCount} selected`:`${S.catalog.length} experiences`}</span></summary>
-  <p class="hint">Grouped by category — tap a category to open it. Your solo picks already count here
-  automatically as unverified (75% comp points) — add photo proof on the claim below, or let friends
-  believe them. Select experiences you have <b>not</b> ticked yet to claim them manually together
-  (one optional photo for the batch) — select up to <b>all ${S.catalog.length} experiences</b> in one go.
-  Tap a counting item to withdraw it from this room only — your solo tick and total points stay.</p>
+  <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="rank-row rank-${i+1}${i===0?' leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total</td></tr>`).join('')}</table>
+  <details class="room-section" data-keep="activities-${r.id}"><summary>🎯 Show activities — checklist & claim <span class="badge" id="activitiesBadge-${r.id}">${selCount?`${selCount} selected`:`${S.catalog.length} experiences`}</span></summary>
+  <p class="hint">Search or tap a category — no need to scroll through everything. Your solo picks already
+  count here automatically as unverified (75% comp points). Tap a row to select experiences you have
+  <b>not</b> ticked yet and claim them together (one optional photo for the batch), up to
+  <b>all ${S.catalog.length} experiences</b> in one go. Tap a counting item to withdraw it from this
+  room only — your solo tick and total points stay.</p>
+  <div class="toolbar">
+    <input type="search" placeholder="🔎 Search experiences — e.g. skydiving, Hatta, stage"
+      value="${esc(roomQuery[r.id]||'')}" oninput="roomSearchInput('${r.id}',this)" aria-label="Search experiences in this room">
+    <div class="chip-row" id="roomChips-${r.id}">${roomCatChipsHtml(r)}</div>
+  </div>
   <button class="small primary" onclick="selectAllRoomExp('${r.id}')">✓ Select all available</button>
   <button class="small" onclick="clearRoomSelection('${r.id}')">Clear selection</button>
-  ${roomChecklist(r)}
-  <p class="claim-summary" id="claimSelected-${r.id}">${claimSummaryHtml(r)}</p>
+  <div id="roomList-${r.id}">${roomListHtml(r)}</div>
   <input id="claimCustom-${r.id}" placeholder="…and/or write your own experience to claim with them">
   <label class="hint">Photo proof (optional, small image — one photo attaches to the whole batch)<input type="file" accept="image/*" id="claimPhoto-${r.id}"></label>
-  <button class="primary" id="claimBtn-${r.id}" onclick="claim('${r.id}')">${selCount?`Claim ${selCount} selected`:'Claim it'}</button>
+  <div class="sticky-bar claim-bar"><span class="claim-summary" id="claimSelected-${r.id}">${claimSummaryHtml(r)}</span>
+  <button class="primary" id="claimBtn-${r.id}" onclick="claim('${r.id}')">${selCount?`Claim ${selCount} selected`:'Claim it'}</button></div>
   </details>
-  <details class="room-section"><summary>💌 Invite a friend to do one together</summary>
+  <details class="room-section" data-keep="invite-${r.id}"><summary>💌 Invite a friend to do one together</summary>
   <p class="hint">Only experiences you have not ticked or claimed yet.</p>
   <select id="invExp-${r.id}">${groupedOptions(S.catalog.filter(e=>!isDone(e)))}</select>
   <select id="invTo-${r.id}">${others.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')||'<option value="">No friends in room yet</option>'}</select>
   <button onclick="invite('${r.id}')">Send invite</button>
   </details>
-  <details class="room-section"><summary>📸 Claims & proof ${(()=>{ const waiting=r.claims.filter(c=>c.verdict==='pending'&&c.playerId!==S.me.id).length;
+  <details class="room-section" data-keep="claims-${r.id}"><summary>📸 Claims & proof ${(()=>{ const waiting=r.claims.filter(c=>c.verdict==='pending'&&c.playerId!==S.me.id).length;
     return waiting?`<span class="badge pending">⏳ ${waiting} waiting for believe/challenge</span>`
       :`<span class="badge">${r.claims.length} claim${r.claims.length===1?'':'s'}</span>`; })()}</summary>
   <p class="hint">Solo picks appear here automatically as unverified (75% comp points, photo optional).
@@ -529,7 +644,7 @@ function claimHtml(r,c){
   const verdictBadge=c.verdict==='verified'?'verified ✓'
     :c.verdict==='challenged'?'challenged (quarter pts)'
     :c.autoFromSolo?'solo pick · unverified (75% comp)':'pending (75% comp)';
-  return `<div class="exp"><h4>${esc(c.playerName)}${badgeIcons(c.playerBadges)}: ${esc(c.title)} <span class="pts">+${c.points}</span>
+  return `<div class="exp"><h4>${esc(c.playerName)}${badgeIcons(c.playerBadges)}: ${esc(c.title)} <span class="pts ${rarityClass(c.points)}">+${c.points}</span>
     <span class="badge ${c.verdict}">${verdictBadge}</span></h4>
     ${c.photo?`<img class="proof" src="${c.photo}" alt="Photo proof">`
       :`<p class="meta">${c.autoFromSolo?'Picked up automatically from solo picks — no photo proof yet (optional).':'No photo proof attached.'}</p>`}

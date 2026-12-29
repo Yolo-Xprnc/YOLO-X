@@ -2,12 +2,13 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yolo-X — Get together. Do the unforgettable.</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f0e17'/%3E%3Cpath d='M18 78 L42 30 L50 44 L58 30 L82 78 Z' fill='%23ff8906'/%3E%3Cpath d='M38 22 L62 52 M62 22 L38 52' stroke='%23ffd166' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f0e17'/%3E%3Cpath d='M18 78 L42 30 L50 44 L58 30 L82 78 Z' fill='%23ff8906'/%3E%3Cpath d='M38 22 L62 52 M62 22 L38 52' stroke='%23ffd166' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0f0e17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='.55' stop-color='%23ff3d7f'/%3E%3Cstop offset='1' stop-color='%23ffb347'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%231d0b33'/%3E%3Cpath d='M18 78 L42 30 L50 44 L58 30 L82 78 Z' fill='url(%23g)'/%3E%3Cpath d='M38 22 L62 52 M62 22 L38 52' stroke='%23ffd166' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='.55' stop-color='%23ff3d7f'/%3E%3Cstop offset='1' stop-color='%23ffb347'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%231d0b33'/%3E%3Cpath d='M18 78 L42 30 L50 44 L58 30 L82 78 Z' fill='url(%23g)'/%3E%3Cpath d='M38 22 L62 52 M62 22 L38 52' stroke='%23ffd166' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1d0b33">
 <link rel="stylesheet" href="styles.css">
 </head><body>
-<header>
+<header class="hero">
+  <div class="hero-sparks" aria-hidden="true"><span>✨</span><span>🌋</span><span>🎉</span><span>🌊</span><span>🪂</span></div>
   <div class="wordmark">Yolo<span>-X</span></div>
   <p class="tagline">Get together. Do the unforgettable.</p>
   <div id="userCount" class="user-count" aria-label="Unique Yolo-X players"></div>
@@ -25,19 +26,19 @@
 </section>
 
 <nav id="tabs" class="hidden">
-  <button data-tab="together" class="active">Together</button>
-  <button data-tab="dashboard">Dashboard</button>
-  <button data-tab="solo">Solo</button>
-  <button data-tab="levelup">Level Up</button>
-  <button data-tab="submit">Suggest</button>
-  <button data-tab="owner">Owner</button>
+  <button data-tab="together" class="active">👥 Together</button>
+  <button data-tab="dashboard">📊 Dashboard</button>
+  <button data-tab="solo">✨ Solo</button>
+  <button data-tab="levelup">🚀 Level Up</button>
+  <button data-tab="submit">💡 Suggest</button>
+  <button data-tab="owner">👑 Owner</button>
 </nav>
 
 <main id="app" class="hidden">
   <section id="tab-together" class="tab">
     <div id="togetherHome"></div>
     <div class="card">
-      <h3>Start a room with friends</h3>
+      <h3>🎉 Start a room with friends</h3>
       <input id="roomName" placeholder="Room name (e.g. NYE crew)">
       <button id="createRoom" class="primary">Create room</button>
       <hr>
@@ -49,7 +50,7 @@
   </section>
 
   <section id="tab-dashboard" class="tab hidden">
-    <h2>Dashboard</h2>
+    <h2>📊 Dashboard</h2>
     <p class="hint">What Yolo-X players are actually doing — most common, rarest, and most invited.</p>
     <div id="dashboard"></div>
   </section>
@@ -62,7 +63,7 @@
   </section>
 
   <section id="tab-levelup" class="tab hidden">
-    <h2>How to become more unique</h2>
+    <h2>🚀 How to become more unique</h2>
     <p class="hint">Ranked by rarity points gained, each tied to a real place to actually do it. Tap “💡 How to tick it” for practical hints and booking/info links (external; prices/availability not guaranteed).</p>
     <div id="levelup"></div>
   </section>
