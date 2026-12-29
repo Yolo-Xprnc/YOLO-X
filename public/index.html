@@ -12,6 +12,7 @@
 
 <section id="auth" class="card hidden">
   <h2>Join Yolo-X</h2>
+  <p id="inviteNote" class="claim-summary hidden"></p>
   <p>Pick a name and a PIN. Same name + PIN signs you back in on any phone.</p>
   <input id="authName" placeholder="Your name" autocomplete="name">
   <input id="authPin" placeholder="PIN (4+ digits)" inputmode="numeric" type="password">
@@ -37,6 +38,7 @@
       <hr>
       <input id="joinCode" placeholder="6-character room code" style="text-transform:uppercase">
       <button id="joinRoom">Join room</button>
+      <p class="hint">Or open a friend's invite link (…/?room=CODE) — you'll land straight in their room.</p>
     </div>
     <div id="rooms"></div>
   </section>

@@ -2,6 +2,24 @@ let S = null; // server state
 let selectedCats = new Set();
 let selectedRoomExp = {}; // roomId -> Set of expIds chosen in that room's checklist (multi-select, for batch claiming)
 let ownerKey = sessionStorage.getItem('yolox-owner') || '';
+// Shareable room invite links: /?room=CODE (case-insensitive). Opening one
+// auto-joins that room — immediately if signed in, or right after sign-in.
+let pendingRoomCode = (() => {
+  const raw = new URLSearchParams(location.search).get('room')
+    || new URLSearchParams(location.hash.replace(/^#/, '')).get('room') || '';
+  return raw.trim().toUpperCase();
+})();
+function cleanInviteUrl(){
+  const url = new URL(location.href);
+  url.searchParams.delete('room');
+  if (new URLSearchParams(url.hash.replace(/^#/, '')).has('room')) url.hash = '';
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+}
+function roomInviteLink(code){
+  const base = location.pathname.endsWith('/') ? location.pathname
+    : location.pathname.replace(/[^/]*$/, '');
+  return location.origin + base + '?room=' + encodeURIComponent(code);
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',4200); }
@@ -19,13 +37,45 @@ async function act(path, body){ try{ S = await api(path, body); if(S.notice) toa
 
 $('authBtn').onclick = async () => {
   try{ const r = await api('/api/register',{name:$('authName').value,pin:$('authPin').value});
-    localStorage.setItem('yolox-token', r.token); await refresh(); toast('Welcome to Yolo-X, '+r.me.name+'!');
+    localStorage.setItem('yolox-token', r.token); await refresh();
+    if(pendingRoomCode) await joinPendingRoom(); // invited: straight into the room
+    else toast('Welcome to Yolo-X, '+r.me.name+'!');
   }catch(e){ toast(e.message); }
 };
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('hidden',t.id!=='tab-'+b.dataset.tab));
-});
+function showTab(name){
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('hidden',t.id!=='tab-'+name));
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+async function joinPendingRoom(){
+  const code = pendingRoomCode;
+  pendingRoomCode = ''; // one attempt only — never re-trigger on refresh
+  cleanInviteUrl();
+  const note = $('inviteNote'); if(note) note.classList.add('hidden');
+  if(!/^[A-Z0-9]{6}$/.test(code)){
+    toast('That invite link looks broken — room codes are 6 characters. Ask your friend to resend the link, or enter the code manually below.');
+    showTab('together'); return;
+  }
+  const ok = await act('/api/rooms/join',{code}); // server toast: welcome / already in / no such room
+  showTab('together');
+  if(ok){
+    const room = S.myRooms.find(r=>r.code===code);
+    const el = room && $('room-'+room.id);
+    if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+window.copyInviteLink = async (code) => {
+  const room = S && S.myRooms.find(r=>r.code===code);
+  const name = room ? room.name : 'our room';
+  const link = roomInviteLink(code);
+  const text = `Join my Yolo-X room "${name}": ${link} — sign in with a name + PIN and you'll land straight in the room.`;
+  if(navigator.share){
+    try{ await navigator.share({title:'Yolo-X — '+name, text, url:link}); return; }
+    catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  try{ await navigator.clipboard.writeText(link); toast('Invite link copied — paste it to your friends: '+link); }
+  catch(e){ prompt('Copy this invite link:', link); }
+};
 $('createRoom').onclick=()=>act('/api/rooms/create',{name:$('roomName').value});
 $('joinRoom').onclick=()=>act('/api/rooms/join',{code:$('joinCode').value});
 $('subBtn').onclick=()=>act('/api/submit',{title:$('subTitle').value,category:$('subCategory').value,place:$('subPlace').value});
@@ -46,6 +96,14 @@ function render(){
   $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)} · ${S.me.points} pts · ${esc(S.me.tier)}</span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
+  const note = $('inviteNote');
+  if(note){
+    if(!loggedIn && pendingRoomCode){
+      note.textContent = `🎉 You're invited to a Yolo-X room (code ${pendingRoomCode}). Pick a name + PIN below and you'll go straight into the room — no code to re-enter.`;
+      note.classList.remove('hidden');
+      if(!$('joinCode').value) $('joinCode').value = pendingRoomCode;
+    } else note.classList.add('hidden');
+  }
   if(!loggedIn) return;
   if(!selectedCats.size) S.categories.forEach(c=>selectedCats.add(c));
   renderTogether(); renderSolo(); renderLevelUp(); renderSubmit(); renderOwner();
@@ -236,8 +294,10 @@ window.withdrawClaim=(roomId,claimId)=>{
 function roomHtml(r){
   const others=r.members.filter(m=>m.id!==S.me.id);
   const selCount=roomSelection(r).size;
-  return `<div class="card"><h3>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span></h3>
-  <p class="hint">Share the code — friends join from this same link, no Muse needed.</p>
+  return `<div class="card" id="room-${r.id}"><h3>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span></h3>
+  <p class="hint">Share the invite link — friends sign in and land straight in this room, no code to type, no Muse needed.</p>
+  <button class="small primary" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button>
+  <span class="hint">${esc(roomInviteLink(r.code))}</span>
   <h4>Leaderboard — most unique life</h4>
   <table>${r.leaderboard.map((m,i)=>`<tr><td>${i+1}. ${esc(m.name)}</td><td>${m.competitionPoints} comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
   <h4>Room checklist — claim experiences</h4>
@@ -325,4 +385,10 @@ function renderOwner(){
 }
 window.review=(submissionId,action)=>act('/api/admin/review',{submissionId,action});
 window.retire=(expId,retire)=>act('/api/admin/retire',{expId,retire});
-refresh().catch(e=>toast(e.message));
+(async () => {
+  try{
+    await refresh();
+    if(pendingRoomCode && S.me) await joinPendingRoom(); // signed in: straight in
+    // Signed out: render() shows the invite note; join happens after sign-in.
+  }catch(e){ toast(e.message); }
+})();
