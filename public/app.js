@@ -165,9 +165,10 @@ function render(){
   renderTogether(); renderDashboard(); renderSolo(); renderLevelUp(); renderSubmit(); renderOwner();
 }
 const isDone = e => !!(S.me.done||{})[e.id];
-// Checklist item: one active tick per user+experience (no repeats/double
-// points), but a tick can be unselected — challenged or ticked by mistake —
-// which removes its points and frees it to be selected again later.
+// Solo checklist item: one tick per user+experience (total points counted
+// once). A tick is picked up automatically in the player's rooms as an
+// unverified claim (75% comp points until believed). Unselecting the tick
+// removes total points and its claims/comp in every room.
 function expCard(e){
   const done = isDone(e);
   return `<div class="check-item${done?' ticked':''}">
@@ -175,18 +176,18 @@ function expCard(e){
       aria-label="${done?'Ticked — unselect: ':'Tick as done: '}${esc(e.title)}">
     <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${done?' <span class="badge verified">Done ✓</span>':''}</span>
     <span class="meta">${esc(e.place)}<br>
-    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X${done?' · ticked — tap checkbox to unselect (points removed)':''}</span>
+    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X${done?' · ticked — counts automatically in your rooms (75% comp until friends believe it); tap checkbox to unselect (points removed)':''}</span>
     ${hintHtml(e)}</span></div>`;
 }
 window.tickDone=(id,box)=>{
   const e=S.catalog.find(x=>x.id===id), title=e?e.title:'this experience';
   if(box.checked){
-    if(!confirm(`Tick "${title}" as done?\n\nYou can unselect it later if you ticked by mistake — unselecting removes its points.`)){
+    if(!confirm(`Tick "${title}" as done?\n\nIt will count automatically in every room you are in — 75% competition points until friends believe it, full points once believed. You can unselect it later if you ticked by mistake.`)){
       box.checked=false; return;
     }
     act('/api/toggle-done',{expId:id,done:true});
   } else {
-    if(!confirm(`Unselect "${title}"?\n\nIts ${e?e.points:''} points will be removed, along with any room claim for it. You can select it again later.`)){
+    if(!confirm(`Unselect "${title}"?\n\nIts ${e?e.points:''} total points will be removed, along with its competition points and claims in every room. You can select it again later.`)){
       box.checked=true; return;
     }
     act('/api/toggle-done',{expId:id,done:false});
@@ -195,8 +196,8 @@ window.tickDone=(id,box)=>{
 // Kept for Level Up's "I did it" button — same tick, with confirmation.
 window.toggleDone=(id,done)=>{
   const e=S.catalog.find(x=>x.id===id);
-  if(e && isDone(e)) return toast('Already selected — unselect it in the checklist first if you want to pick it again.');
-  if(!confirm(`Tick "${e?e.title:'this experience'}" as done?\n\nYou can unselect it later if you ticked by mistake — unselecting removes its points.`)) return;
+  if(e && isDone(e)) return toast('Already ticked — it already counts in your rooms automatically.');
+  if(!confirm(`Tick "${e?e.title:'this experience'}" as done?\n\nIt will count automatically in every room you are in — 75% competition points until friends believe it. You can unselect it later if you ticked by mistake.`)) return;
   act('/api/toggle-done',{expId:id,done:true});
 };
 // Experiences grouped by category, in catalog order — used by the checklist
@@ -223,7 +224,7 @@ function renderSolo(){
   $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}${badgeIcons(S.me.badges)}</div>
     <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked</span></p>
     ${badgeProgress}
-    <p class="hint">Your checklist, grouped by category. Tick what you have done. Ticked by mistake, or challenged? Tap again to unselect — points are removed and you can select it again later.</p>`;
+    <p class="hint">Your checklist, grouped by category. Tick what you have done — solo picks are picked up automatically in every room you are in (75% competition points until friends believe them, full once believed, quarter if challenged). Ticked by mistake? Tap again to unselect — total and competition points are removed.</p>`;
   $('chips').innerHTML=S.categories.map(c=>
     `<button class="chip ${selectedCats.has(c)?'on':''}" onclick="toggleCat('${esc(c)}')">${esc(c)}</button>`).join('');
   $('deck').innerHTML=groupedByCategory(mine).map(([cat,items])=>{
@@ -318,55 +319,58 @@ function renderTogether(){
       `<p>🏆 ${esc(i.title)} — ${esc(i.fromName)} & ${esc(i.toName)}</p>`).join('')}</div>`:''}`;
   $('rooms').innerHTML=S.myRooms.map(roomHtml).join('')||'<p class="hint">No rooms yet — create one and share the code with friends.</p>';
 }
-// Room checklist: same grouped checklist as Solo, per room. Each experience
-// shows its state for the current user — available to select, already ticked
-// (solo), or already claimed in this room. Multiple available experiences
-// can be selected at once and claimed together in one batch (one optional
-// photo proof attaches to the whole batch; a written-in custom experience
-// can ride along in the same claim). A ticked/claimed item cannot be
-// selected again while active, but tapping it unselects it (challenged or
-// ticked by mistake): claim + points are removed and it can be selected
-// again later.
+// Room checklist: same grouped checklist as Solo, per room. Solo picks are
+// picked up automatically here as unverified claims (75% comp points until
+// friends believe them), so each experience shows its state for the current
+// user: counting in this room (auto solo pick / manual claim, pending,
+// verified or challenged — tap to withdraw it from this room; the solo tick
+// and total points stay), ticked solo but withdrawn from this room (select
+// to claim it here again), or not done yet (select to claim manually, with
+// optional photo proof; multiple picks claim together in one batch, and a
+// written-in custom experience can ride along).
+function myClaimIn(r,expId){ return r.claims.find(c=>c.playerId===S.me.id&&c.expId===expId); }
 function roomSelection(r){
-  // Prune stale picks (claimed/ticked since selecting, e.g. via Solo).
+  // Prune stale picks (now counting in this room, or no longer in catalog).
   const sel=selectedRoomExp[r.id]||new Set();
-  for(const id of [...sel]) if(isDone({id}) || !S.catalog.some(e=>e.id===id)) sel.delete(id);
+  for(const id of [...sel]) if(myClaimIn(r,id) || !S.catalog.some(e=>e.id===id)) sel.delete(id);
   selectedRoomExp[r.id]=sel;
   return sel;
 }
 function roomChecklist(r){
-  const myClaims={};
-  for(const c of r.claims) if(c.playerId===S.me.id && c.expId && !myClaims[c.expId]) myClaims[c.expId]=c;
   const sel=roomSelection(r);
   const item=e=>{
-    const claim=myClaims[e.id], done=isDone(e), taken=!!claim||done, chosen=!taken&&sel.has(e.id);
-    const badge=claim?` <span class="badge ${esc(claim.verdict)}" data-badge>Claimed in this room · ${esc(claim.verdict)}</span>`
-      :done?' <span class="badge verified" data-badge>Ticked ✓</span>'
+    const claim=myClaimIn(r,e.id), done=isDone(e), chosen=!claim&&sel.has(e.id);
+    const badge=claim?(claim.autoFromSolo
+        ?` <span class="badge ${esc(claim.verdict)}" data-badge>Solo pick · ${claim.verdict==='pending'?'unverified (75% comp)':esc(claim.verdict)}</span>`
+        :` <span class="badge ${esc(claim.verdict)}" data-badge>Claimed in this room · ${esc(claim.verdict)}</span>`)
+      :done?' <span class="badge" data-badge>Ticked solo — not counting in this room</span>'
       :chosen?' <span class="badge selected-badge" data-badge>Selected</span>':' <span data-badge></span>';
-    const note=claim?`claimed (${claim.verdict}) — tap to unselect/withdraw`
-      :done?'ticked — tap to unselect'
+    const note=claim?(claim.autoFromSolo
+        ?'picked up automatically from your solo picks — friends can believe/challenge below; tap to withdraw from this room (solo tick stays)'
+        :`claimed (${claim.verdict}) — tap to withdraw from this room (solo tick stays)`)
+      :done?'ticked solo but withdrawn here — select to claim it in this room again'
       :chosen?'selected — claim it below with the rest of your picks':'tap to select for claiming';
-    return `<div class="check-item room-check${taken?' ticked':''}${chosen?' selected':''}" data-room-check="${r.id}" data-exp="${e.id}">
-      <input type="checkbox" ${taken||chosen?'checked':''}
-        onchange="${taken?`unselectRoomExp('${r.id}','${e.id}','${claim?claim.id:''}',this)`:`selectRoomExp('${r.id}','${e.id}',this)`}"
-        aria-label="${taken?'Selected — unselect: ':'Select to claim: '}${esc(e.title)}">
+    return `<div class="check-item room-check${claim?' ticked':''}${chosen?' selected':''}" data-room-check="${r.id}" data-exp="${e.id}" data-solo="${done&&!claim?'1':''}">
+      <input type="checkbox" ${claim||chosen?'checked':''}
+        onchange="${claim?`unselectRoomExp('${r.id}','${e.id}','${claim.id}',this)`:`selectRoomExp('${r.id}','${e.id}',this)`}"
+        aria-label="${claim?'Counting in this room — withdraw: ':'Select to claim: '}${esc(e.title)}">
       <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${badge}</span>
       <span class="meta">${esc(e.place)} · ${e.pctDone}% have done this · <span data-note>${note}</span></span>
       ${hintHtml(e)}</span></div>`;
   };
   return groupedByCategory(S.catalog).map(([cat,items])=>{
-    const locked=items.filter(e=>myClaims[e.id]||isDone(e)).length; // active selections
+    const doneCount=items.filter(isDone).length;
     const picked=items.filter(e=>sel.has(e.id)).length;
     return `<details class="check-group room-group"><summary><b>${esc(cat)}</b>
-      <span class="badge" data-group-badge="${r.id}" data-cat="${esc(cat)}">${locked}/${items.length} done${picked?` · ${picked} selected`:''}</span></summary>
+      <span class="badge" data-group-badge="${r.id}" data-cat="${esc(cat)}">${doneCount}/${items.length} done${picked?` · ${picked} selected`:''}</span></summary>
       ${items.map(item).join('')}</details>`;
   }).join('');
 }
 function claimSummaryHtml(r){
   const sel=[...roomSelection(r)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
-  if(!sel.length) return 'Nothing selected yet — tick as many available experiences above as you like.';
-  const pts=sel.reduce((sum,e)=>sum+e.points,0);
-  return `${sel.length} selected (+${pts} pts): ${sel.map(e=>esc(e.title)).join(' · ')} — add one photo proof for the batch if you like, then claim them all.`;
+  if(!sel.length) return 'Nothing selected yet — your solo picks already count here automatically; select experiences you have not ticked to claim them manually.';
+  const pendingPts=sel.reduce((sum,e)=>sum+Math.round(e.points*0.75),0);
+  return `${sel.length} selected (+${pendingPts} comp pts while unverified): ${sel.map(e=>esc(e.title)).join(' · ')} — add one photo proof for the batch if you like, then claim them all.`;
 }
 function updateClaimBar(roomId){
   const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
@@ -379,9 +383,9 @@ function updateClaimBar(roomId){
   // collapse the open category groups and lose the photo/custom inputs).
   document.querySelectorAll(`[data-group-badge="${roomId}"]`).forEach(badge=>{
     const items=S.catalog.filter(e=>e.category===badge.dataset.cat);
-    const locked=items.filter(e=>isDone(e)).length;
+    const doneCount=items.filter(e=>isDone(e)).length;
     const picked=items.filter(e=>sel.has(e.id)).length;
-    badge.textContent=`${locked}/${items.length} done${picked?` · ${picked} selected`:''}`;
+    badge.textContent=`${doneCount}/${items.length} done${picked?` · ${picked} selected`:''}`;
   });
 }
 window.selectRoomExp=(roomId,expId,box)=>{
@@ -392,31 +396,40 @@ window.selectRoomExp=(roomId,expId,box)=>{
   const el=document.querySelector(`[data-room-check="${roomId}"][data-exp="${expId}"]`);
   if(el){
     el.classList.toggle('selected',box.checked);
+    const solo=el.dataset.solo==='1'; // ticked solo, withdrawn from this room
     const badge=el.querySelector('[data-badge]');
-    if(badge){ badge.className=box.checked?'badge selected-badge':''; badge.textContent=box.checked?'Selected':''; }
+    if(badge){ badge.className=box.checked?'badge selected-badge':(solo?'badge':'');
+      badge.textContent=box.checked?'Selected':(solo?'Ticked solo — not counting in this room':''); }
     const note=el.querySelector('[data-note]');
-    if(note) note.textContent=box.checked?'selected — claim it below with the rest of your picks':'tap to select for claiming';
+    if(note) note.textContent=box.checked?'selected — claim it below with the rest of your picks'
+      :(solo?'ticked solo but withdrawn here — select to claim it in this room again':'tap to select for claiming');
   }
   updateClaimBar(roomId);
 };
 window.unselectRoomExp=(roomId,expId,claimId,box)=>{
   const e=S.catalog.find(x=>x.id===expId), title=e?e.title:'this experience';
-  if(box.checked) return; // only unchecking unselects
-  const what=claimId?'Your claim in this room (with its votes and competition points) and the tick will be removed.'
-    :'The tick and its points will be removed.';
-  if(!confirm(`Unselect "${title}"?\n\n${what} You can select it again later.`)){ box.checked=true; return; }
-  if(claimId) act('/api/rooms/unclaim',{roomId,claimId});
-  else act('/api/toggle-done',{expId,done:false});
+  if(box.checked) return; // only unchecking withdraws
+  if(!confirm(`Withdraw "${title}" from this room?\n\nIts competition points here will be removed and it will not be picked up again in this room unless you claim it again. Your solo tick and total points stay. (To remove the experience entirely, unselect it in Solo.)`)){ box.checked=true; return; }
+  act('/api/rooms/unclaim',{roomId,claimId});
 };
 window.withdrawClaim=(roomId,claimId)=>{
   const room=S.myRooms.find(r=>r.id===roomId), c=room&&room.claims.find(x=>x.id===claimId);
   if(!c) return;
-  if(!confirm(`Unselect "${c.title}"?\n\nYour ${c.verdict} claim and its ${c.points} competition points will be removed. You can select it again later — a reclaim goes through believe/challenge fresh.`)) return;
+  if(!confirm(`Withdraw "${c.title}" from this room?\n\nYour ${c.verdict} claim and its ${c.points} competition points here will be removed.${c.expId?' Your solo tick and total points stay, and it will not be picked up again in this room unless you claim it again.':''}`)) return;
   act('/api/rooms/unclaim',{roomId,claimId});
 };
 function roomHtml(r){
   const others=r.members.filter(m=>m.id!==S.me.id);
   const selCount=roomSelection(r).size;
+  // Friends' unverified solo picks waiting for a verdict, grouped by player
+  // for one-tap "believe all" (challenge stays per claim).
+  const pendingSoloByPlayer={};
+  for(const c of r.claims) if(c.autoFromSolo&&c.verdict==='pending'&&c.playerId!==S.me.id)
+    (pendingSoloByPlayer[c.playerId]=pendingSoloByPlayer[c.playerId]||[]).push(c);
+  const believeAllHtml=Object.entries(pendingSoloByPlayer).map(([pid,claims])=>{
+    const name=(r.members.find(m=>m.id===pid)||{}).name||claims[0].playerName||'Friend';
+    return `<p><button class="small primary" onclick="believeAllSolo('${r.id}','${pid}','${esc(name)}',${claims.length})">Believe all ${claims.length} solo pick${claims.length===1?'':'s'} by ${esc(name)} ✓</button></p>`;
+  }).join('');
   return `<div class="card" id="room-${r.id}"><h3>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span></h3>
   <p class="hint">Share the invite link — friends sign in and land straight in this room, no code to type, no Muse needed.</p>
   <button class="small primary" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button>
@@ -424,13 +437,17 @@ function roomHtml(r){
   ${r.ownerId===S.me.id?`<div><button class="small danger" onclick="deleteRoom('${r.id}')">🗑 Delete this room</button>
   <span class="hint">You created this room. Deleting removes it for everyone; solo ticks, total points and badges are kept.</span></div>`:''}
   <h4>🏆 Leaderboard — most unique life</h4>
-  <p class="hint">Highest competition points on top.<br>${BADGE_LEGEND}</p>
+  <p class="hint">Highest competition points on top. Comp points: <b>verified = full</b> ·
+  <b>unverified solo picks & pending claims = 75%</b> · <b>challenged = quarter</b>.
+  Solo picks are picked up automatically in every room you are in — no need to claim them again;
+  friends believe or challenge them below to move them to full or quarter points.<br>${BADGE_LEGEND}</p>
   <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total</td></tr>`).join('')}</table>
   <h4>Room checklist — claim experiences</h4>
-  <p class="hint">Grouped by category — tap a category to open it. Tick as many available experiences as you like,
-  then claim them all together. Anything you have already ticked or claimed shows its state and cannot be
-  selected again while active — tap it to unselect (e.g. if challenged or ticked by mistake); points are
-  removed and you can select it again later.</p>
+  <p class="hint">Grouped by category — tap a category to open it. Your solo picks already count here
+  automatically as unverified (75% comp points) — add photo proof on the claim below, or let friends
+  believe them. Select experiences you have <b>not</b> ticked yet to claim them manually together
+  (one optional photo for the batch). Tap a counting item to withdraw it from this room only —
+  your solo tick and total points stay.</p>
   ${roomChecklist(r)}
   <p class="claim-summary" id="claimSelected-${r.id}">${claimSummaryHtml(r)}</p>
   <input id="claimCustom-${r.id}" placeholder="…and/or write your own experience to claim with them">
@@ -442,25 +459,56 @@ function roomHtml(r){
   <select id="invTo-${r.id}">${others.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')||'<option value="">No friends in room yet</option>'}</select>
   <button onclick="invite('${r.id}')">Send invite</button>
   <h4>Claims & proof</h4>
+  <p class="hint">Solo picks appear here automatically as unverified (75% comp points, photo optional).
+  Believe a friend's pick to give full points, or challenge it to drop it to quarter points.</p>
+  ${believeAllHtml}
   ${r.claims.map(c=>claimHtml(r,c)).join('')||'<p class="hint">No claims yet. Who has the rarest life?</p>'}
   </div>`;
 }
 function claimHtml(r,c){
   const yes=Object.values(c.votes).filter(v=>v==='yes').length, no=Object.values(c.votes).filter(v=>v==='no').length;
   const mine=c.playerId===S.me.id;
+  const verdictBadge=c.verdict==='verified'?'verified ✓'
+    :c.verdict==='challenged'?'challenged (quarter pts)'
+    :c.autoFromSolo?'solo pick · unverified (75% comp)':'pending (75% comp)';
   return `<div class="exp"><h4>${esc(c.playerName)}${badgeIcons(c.playerBadges)}: ${esc(c.title)} <span class="pts">+${c.points}</span>
-    <span class="badge ${c.verdict}">${c.verdict==='verified'?'photo-verified ✓':c.verdict}</span></h4>
-    ${c.photo?`<img class="proof" src="${c.photo}" alt="Photo proof">`:'<p class="meta">No photo proof attached.</p>'}
+    <span class="badge ${c.verdict}">${verdictBadge}</span></h4>
+    ${c.photo?`<img class="proof" src="${c.photo}" alt="Photo proof">`
+      :`<p class="meta">${c.autoFromSolo?'Picked up automatically from solo picks — no photo proof yet (optional).':'No photo proof attached.'}</p>`}
     <div class="meta">Have you done it too? Yes ${yes} · No ${no}</div>
     <button class="small" onclick="vote('${r.id}','${c.id}',true)">Yes, me too</button>
     <button class="small" onclick="vote('${r.id}','${c.id}',false)">No</button>
-    ${mine?`<button class="small" onclick="withdrawClaim('${r.id}','${c.id}')">Unselect / withdraw claim</button>`
+    ${mine?`<label class="hint">${c.photo?'Replace':'Add'} photo proof<input type="file" accept="image/*" id="proofPhoto-${c.id}"></label>
+    <button class="small" onclick="claimPhoto('${r.id}','${c.id}')">Upload photo proof</button>
+    <button class="small" onclick="withdrawClaim('${r.id}','${c.id}')">Withdraw from this room</button>`
     :`<button class="small primary" onclick="verdict('${r.id}','${c.id}',true)">Believe it ✓</button>
     <button class="small" onclick="verdict('${r.id}','${c.id}',false)">Challenge</button>`}
     </div>`;
 }
 window.vote=(roomId,claimId,yes)=>act('/api/rooms/vote',{roomId,claimId,yes});
 window.verdict=(roomId,claimId,believe)=>act('/api/rooms/verdict',{roomId,claimId,believe});
+window.believeAllSolo=(roomId,playerId,name,count)=>{
+  if(!confirm(`Believe all ${count} unverified solo pick${count===1?'':'s'} by ${name}?\n\nEach moves from 75% to full competition points in this room.`)) return;
+  act('/api/rooms/verdict-all',{roomId,playerId});
+};
+// Shrink a chosen photo client-side so uploads stay small, then hand the
+// data URL to send(). No file chosen -> send(null).
+function withShrunkPhoto(file,send){
+  if(!file) return send(null);
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const scale=Math.min(1,900/img.width), cv=document.createElement('canvas');
+    cv.width=img.width*scale; cv.height=img.height*scale;
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    send(cv.toDataURL('image/jpeg',0.72));
+  };
+  img.src=url;
+}
+window.claimPhoto=(roomId,claimId)=>{
+  const input=$('proofPhoto-'+claimId), file=input&&input.files[0];
+  if(!file) return toast('Choose a photo first, then tap Upload photo proof.');
+  withShrunkPhoto(file,photo=>act('/api/rooms/claim-photo',{roomId,claimId,photo}));
+};
 window.inviteRespond=(roomId,inviteId,action)=>{ act('/api/rooms/invite-respond',{roomId,inviteId,action});
   if(action==='complete') toast('🎉 Group moment! Points for everyone.'); };
 window.invite=roomId=>{
@@ -471,25 +519,15 @@ window.claim=roomId=>{
   const room=S.myRooms.find(r=>r.id===roomId); if(!room) return;
   const custom=$('claimCustom-'+roomId).value.trim();
   const exps=[...roomSelection(room)].map(id=>S.catalog.find(e=>e.id===id)).filter(Boolean);
-  if(!custom && !exps.length) return toast('Tick at least one available experience in the room checklist first — or write your own.');
+  if(!custom && !exps.length) return toast('Select at least one experience in the room checklist first — or write your own. (Solo picks already count here automatically.)');
   if(exps.length+(custom?1:0)>20) return toast('Claim up to 20 experiences at a time — split this into two batches.');
   const titles=exps.map(e=>e.title).concat(custom?[custom]:[]);
-  const pts=exps.reduce((sum,e)=>sum+e.points,0)+(custom?10:0);
-  if(!confirm(`Claim ${titles.length} experience${titles.length===1?'':'s'} in this room (+${pts} pts before believe/challenge)?\n\n${titles.map(t=>'• '+t).join('\n')}\n\nYou can unselect any of them later (e.g. if challenged) — unselecting removes that claim and its points.`)) return;
-  const file=$('claimPhoto-'+roomId).files[0];
-  const send=async photo=>{
+  const pendingPts=exps.reduce((sum,e)=>sum+Math.round(e.points*0.75),0)+(custom?Math.round(10*0.75):0);
+  if(!confirm(`Claim ${titles.length} experience${titles.length===1?'':'s'} in this room (+${pendingPts} comp pts while unverified, full points once believed)?\n\n${titles.map(t=>'• '+t).join('\n')}\n\nClaiming also ticks them solo, so they will count automatically in your other rooms too. You can withdraw any claim from a room later — your solo tick and total points stay.`)) return;
+  withShrunkPhoto($('claimPhoto-'+roomId).files[0],async photo=>{
     const ok=await act('/api/rooms/claim',{roomId,expIds:exps.map(e=>e.id),customTitle:custom||null,photo});
-    if(ok) delete selectedRoomExp[roomId]; // batch claimed; picks are now ticked/claimed
-  };
-  if(!file) return send(null);
-  const img=new Image(), url=URL.createObjectURL(file);
-  img.onload=()=>{ // shrink photo client-side so uploads stay small
-    const scale=Math.min(1,900/img.width), cv=document.createElement('canvas');
-    cv.width=img.width*scale; cv.height=img.height*scale;
-    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    send(cv.toDataURL('image/jpeg',0.72));
-  };
-  img.src=url;
+    if(ok) delete selectedRoomExp[roomId]; // batch claimed; picks now count in this room
+  });
 };
 function renderSubmit(){
   $('subCategory').innerHTML=S.categories.map(c=>`<option>${esc(c)}</option>`).join('');
