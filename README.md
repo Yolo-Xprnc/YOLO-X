@@ -73,6 +73,15 @@ No Muse account, no app install.
   estimates next to the real percentages.
 - **Level Up:** quick wins and legendary quests ranked by points gained, each tied to
   a real place to do it.
+- **How-to hints + booking links:** every catalog experience carries a
+  "💡 How to tick it" hint (season, book-ahead, fitness/permit and practical
+  tips) and an external booking/info link, shown in the Solo and room
+  checklists, Level Up, and the Dashboard rarest / least-ticked /
+  most-invited lists. Links are official operator/venue sites where a stable
+  one exists, otherwise clearly labelled "Search/book options" search links.
+  No affiliate codes; prices and availability are not guaranteed — always
+  confirm on the operator's site. Owner-promoted experiences without a hint
+  get a generic fallback hint and search link automatically.
 - **Moderation:** suicide/self-harm, assisted murder, killing/homicide, rape/sexual
   violence, guns/weapons are hard-blocked at submission (supportive message for
   self-harm). Sexual/offensive/anti-government wording is held for owner review.

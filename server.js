@@ -366,6 +366,7 @@ function dashboardFor(doneCounts) {
     const doneBy = doneCounts[e.id] || 0;
     const inv = inviteCounts[e.id] || { total: 0, pending: 0, accepted: 0, completed: 0, declined: 0 };
     return { id: e.id, title: e.title, category: e.category, place: e.place,
+      hint: e.hint || null, link: e.link || null, // how-to hint + booking/info link
       points: e.points, seedPct: e.seedPct, doneBy, pctDoneReal: pct(doneBy),
       invites: inv.total, invitesPending: inv.pending,
       invitesAccepted: inv.accepted, invitesCompleted: inv.completed,
@@ -401,6 +402,9 @@ function stateFor(me, owner) {
   for (const p of db.players) for (const id of Object.keys(p.done || {})) doneCounts[id] = (doneCounts[id] || 0) + 1;
   const catalog = activeCatalog().map(e => ({
     ...e,
+    hint: e.hint || `Start with ${e.place || 'a reputable local operator'} — book ahead in season, check age/health/permit rules, and keep a weather backup day.`,
+    link: e.link && e.link.url ? e.link : { label: 'Search/book options',
+      url: 'https://www.google.com/search?q=' + encodeURIComponent(`${e.title} ${e.place || ''} booking tickets official`) },
     doneBy: doneCounts[e.id] || 0,
     pctDone: db.players.length >= 5
       ? Math.round(1000 * (doneCounts[e.id] || 0) / db.players.length) / 10
