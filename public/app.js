@@ -36,6 +36,40 @@ function roomInviteLink(code){
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',4200); }
+// First-page landing: the About blurb + kaleidoscope shows until the visitor
+// taps "Enter Yolo-X", then entry is remembered on this phone/browser.
+// Room invite links bypass the landing entirely (straight to sign-in/room),
+// and About buttons in the header/footer bring the landing back any time.
+const ENTERED_KEY='yolox-entered';
+const storageGet=key=>{ try{ return localStorage.getItem(key); }catch(e){ return null; } };
+const storageSet=(key,value)=>{ try{ localStorage.setItem(key,value); }catch(e){} };
+let hasEntered = !!pendingRoomCode || storageGet(ENTERED_KEY)==='1';
+let showingLanding = !hasEntered;
+if(pendingRoomCode) storageSet(ENTERED_KEY,'1'); // invited in = entered
+function applyLanding(){
+  document.documentElement.classList.toggle('yolox-entered',hasEntered);
+  document.documentElement.classList.toggle('yolox-about',showingLanding);
+  const enter=$('enterBtn');
+  if(enter) enter.textContent = hasEntered ? 'Back to Yolo-X →' : 'Enter Yolo-X →';
+}
+function enterApp(){
+  hasEntered=true; showingLanding=false;
+  storageSet(ENTERED_KEY,'1');
+  applyLanding();
+  window.scrollTo(0,0);
+  const target = (S&&S.me) ? document.querySelector('#tabs button.active') : $('authName');
+  if(target&&target.focus) target.focus({preventScroll:true});
+}
+function showAbout(){
+  showingLanding=true;
+  applyLanding();
+  window.scrollTo(0,0);
+  const enter=$('enterBtn'); if(enter&&enter.focus) enter.focus({preventScroll:true});
+}
+$('enterBtn').onclick=enterApp;
+$('aboutBtn').onclick=showAbout;
+$('aboutFooterBtn').onclick=showAbout;
+applyLanding();
 async function api(path, body){
   const r = await fetch(path,{method: body?'POST':'GET',headers:{'Content-Type':'application/json',
     'x-token':localStorage.getItem('yolox-token')||'','x-owner-key':ownerKey},
@@ -50,7 +84,9 @@ async function act(path, body){ try{ S = await api(path, body); if(S.notice) toa
 
 $('authBtn').onclick = async () => {
   try{ const r = await api('/api/register',{name:$('authName').value,pin:$('authPin').value});
-    localStorage.setItem('yolox-token', r.token); await refresh();
+    localStorage.setItem('yolox-token', r.token);
+    hasEntered=true; showingLanding=false; storageSet(ENTERED_KEY,'1'); applyLanding();
+    await refresh();
     if(pendingRoomCode) await joinPendingRoom(); // invited: straight into the room
     else toast('Welcome to Yolo-X, '+r.me.name+'!');
   }catch(e){ toast(e.message); }
@@ -63,6 +99,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dat
 async function joinPendingRoom(){
   const code = pendingRoomCode;
   pendingRoomCode = ''; // one attempt only — never re-trigger on refresh
+  hasEntered=true; showingLanding=false; storageSet(ENTERED_KEY,'1'); applyLanding();
   cleanInviteUrl();
   const note = $('inviteNote'); if(note) note.classList.add('hidden');
   if(!/^[A-Z0-9]{6}$/.test(code)){
@@ -186,7 +223,10 @@ function render(){
   // (signed in or not). One count per registered player — signing back in
   // with the same name + PIN does not add another.
   const uniqueUsers = S.uniqueUserCount ?? S.playerCount ?? 0;
-  $('userCount').textContent = `👥 ${uniqueUsers} unique player${uniqueUsers===1?'':'s'}`;
+  const uniqueLabel = `👥 ${uniqueUsers} unique player${uniqueUsers===1?'':'s'}`;
+  $('userCount').textContent = uniqueLabel;
+  const landingCount=$('landingUserCount');
+  if(landingCount) landingCount.textContent = uniqueLabel;
   // Header/first page: name, badges and points only — no uniqueness tier
   // label here. Tier stays in the Solo score panel.
   $('meBar').innerHTML = loggedIn ? `<span class="me-pill">${esc(S.me.name)}${badgeIcons(S.me.badges)} · <b>${S.me.points} pts</b></span>` : '';

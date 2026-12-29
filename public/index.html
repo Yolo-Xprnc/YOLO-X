@@ -5,14 +5,70 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='.55' stop-color='%23ff3d7f'/%3E%3Cstop offset='1' stop-color='%23ffb347'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%231d0b33'/%3E%3Cpath d='M18 78 L42 30 L50 44 L58 30 L82 78 Z' fill='url(%23g)'/%3E%3Cpath d='M38 22 L62 52 M62 22 L38 52' stroke='%23ffd166' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='.55' stop-color='%23ff3d7f'/%3E%3Cstop offset='1' stop-color='%23ffb347'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%231d0b33'/%3E%3Cpath d='M18 78 L42 30 L50 44 L58 30 L82 78 Z' fill='url(%23g)'/%3E%3Cpath d='M38 22 L62 52 M62 22 L38 52' stroke='%23ffd166' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#1d0b33">
+<script>
+/* Decide before first paint whether the landing page shows: returning
+   visitors who have entered before, and anyone opening a room invite link,
+   go straight into the app. app.js keeps this state in sync afterwards. */
+try{
+  if(localStorage.getItem('yolox-entered')==='1' ||
+     /[?&#]room=/i.test(location.search+location.hash)){
+    document.documentElement.classList.add('yolox-entered');
+  }
+}catch(e){}
+</script>
 <link rel="stylesheet" href="styles.css">
 </head><body>
+<section id="landing" class="landing" aria-labelledby="landingTitle">
+  <div class="kaleidoscope" aria-hidden="true">
+    <div class="kaleido-disc kaleido-disc-a"></div>
+    <div class="kaleido-disc kaleido-disc-b"></div>
+    <div class="kaleido-disc kaleido-disc-c"></div>
+    <span class="kaleido-tile ring-outer" style="--a:0deg;--c:#fb923c"><b>🌋</b>Inside a volcano</span>
+    <span class="kaleido-tile ring-outer" style="--a:30deg;--c:#38bdf8"><b>🧊</b>Touched an iceberg</span>
+    <span class="kaleido-tile ring-outer" style="--a:60deg;--c:#ffd166"><b>🪂</b>Skydived over the Palm</span>
+    <span class="kaleido-tile ring-outer" style="--a:90deg;--c:#e93fd8"><b>🎪</b>Burning Man</span>
+    <span class="kaleido-tile ring-outer" style="--a:120deg;--c:#ff5d73"><b>💃</b>Rio Carnival</span>
+    <span class="kaleido-tile ring-outer" style="--a:150deg;--c:#2ee6c8"><b>🦈</b>Whale sharks</span>
+    <span class="kaleido-tile ring-outer" style="--a:180deg;--c:#a3e635"><b>🏃</b>Run a marathon</span>
+    <span class="kaleido-tile ring-outer" style="--a:210deg;--c:#f472b6"><b>🧘</b>Silent retreat</span>
+    <span class="kaleido-tile ring-outer" style="--a:240deg;--c:#818cf8"><b>🚂</b>Trans-Siberian</span>
+    <span class="kaleido-tile ring-outer" style="--a:270deg;--c:#fb7185"><b>🐍</b>Ate a python</span>
+    <span class="kaleido-tile ring-outer" style="--a:300deg;--c:#c084fc"><b>🎨</b>Exhibited photography</span>
+    <span class="kaleido-tile ring-outer" style="--a:330deg;--c:#ffb347"><b>🏜️</b>Desert sunrise balloon</span>
+    <span class="kaleido-tile ring-inner" style="--a:15deg;--c:#9fd8ff"><b>🐧</b>Antarctica</span>
+    <span class="kaleido-tile ring-inner" style="--a:60deg;--c:#ffd166"><b>🌒</b>Total eclipse</span>
+    <span class="kaleido-tile ring-inner" style="--a:105deg;--c:#ff9ecb"><b>🎸</b>Glastonbury</span>
+    <span class="kaleido-tile ring-inner" style="--a:150deg;--c:#2ee6c8"><b>🌊</b>Sailed an ocean</span>
+    <span class="kaleido-tile ring-inner" style="--a:195deg;--c:#a3e635"><b>🥾</b>Camino de Santiago</span>
+    <span class="kaleido-tile ring-inner" style="--a:240deg;--c:#ff5d73"><b>🥂</b>Hosted a supper club</span>
+    <span class="kaleido-tile ring-inner" style="--a:285deg;--c:#38bdf8"><b>🤿</b>Freedived 10m+</span>
+    <span class="kaleido-tile ring-inner" style="--a:330deg;--c:#e93fd8"><b>🎭</b>Venice Carnival</span>
+    <div class="kaleido-centre"><span>X</span></div>
+  </div>
+
+  <h1 id="landingTitle" class="wordmark landing-wordmark">Yolo<span>-X</span></h1>
+  <p class="tagline landing-tagline">Get together. Do the unforgettable.</p>
+  <div id="landingUserCount" class="user-count" aria-label="Unique Yolo-X players">👥 Unique players joining</div>
+
+  <div class="landing-blurb">
+    <p class="landing-lead">Yolo-X is where friends turn “we should do that someday” into done. Tick off the rarest life experiences you've actually lived — been inside a volcano, touched an iceberg, skydived over the Palm — and see how unique your life really is compared to everyone else.</p>
+    <p>But the score is just the hook. The point is each other: create a room with your friends, claim your experiences with photo proof, believe or challenge each other's stories, and invite each other to do the next unforgettable thing together. A leaderboard crowns the most unique life; badges reward the all-rounders; a dashboard shows what's common, what's rarest, and what friends most want to do together. Every experience comes with a hint and booking link for how to tick it next.</p>
+    <p>132 curated experiences, from Dubai &amp; Abu Dhabi gems to Antarctica. Suggest your own unique experience, level up your uniqueness, and stop collecting someday.</p>
+    <p class="landing-final">Yolo — but make it <strong>X</strong>: extraordinary, together.</p>
+  </div>
+
+  <button id="enterBtn" class="primary landing-enter" type="button">Enter Yolo-X →</button>
+  <p class="hint landing-note">We'll remember you've entered on this phone. Room invite links always skip this page and go straight to the room.</p>
+</section>
+
+<div id="siteShell">
 <header class="hero">
   <div class="hero-sparks" aria-hidden="true"><span>✨</span><span>🌋</span><span>🎉</span><span>🌊</span><span>🪂</span></div>
   <div class="wordmark">Yolo<span>-X</span></div>
   <p class="tagline">Get together. Do the unforgettable.</p>
   <div id="userCount" class="user-count" aria-label="Unique Yolo-X players"></div>
   <div id="meBar"></div>
+  <button id="aboutBtn" class="about-btn" type="button">✨ About Yolo-X</button>
 </header>
 
 <section id="auth" class="card hidden">
@@ -94,8 +150,10 @@
     <h3>History of evolution</h3>
     <div id="history"></div>
     <p class="hint" id="catalogMeta"></p>
+    <button id="aboutFooterBtn" class="small about-footer-btn" type="button">✨ About Yolo-X</button>
   </footer>
 </main>
+</div>
 <div id="toast"></div>
 <script src="app.js"></script>
 </body></html>
