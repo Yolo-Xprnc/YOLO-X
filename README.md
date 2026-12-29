@@ -21,7 +21,14 @@ No Muse account, no app install.
   unselected — e.g. ticked by mistake — which removes its points and frees it
   to be selected again later. Uniqueness score +
   tier (Just Getting Started → Living Legend), where you stand among players.
-- **Together:** create a room, share the 6-character code, claim experiences with
+- **Together:** create a room and share its **invite link**
+  (`https://yolo-x.onrender.com/?room=CODE`, e.g. `/?room=C597FF` — the room
+  card's "Copy invite link" button builds it for any domain). Friends who open
+  the link go straight into the room: immediately if already signed in, or
+  right after picking a name + PIN, with no code to re-enter. Codes are
+  case-insensitive, already-members just land in the room, and a broken or
+  unknown code shows a clear message. Manual 6-character code entry still
+  works too. Claim experiences with
   photo proof, friends vote yes/no ("done it too?") and believe/challenge the proof
   (verified = full competition points, challenged = quarter), leaderboard. Rooms
   have the same checklist grouped by category: tick as many available

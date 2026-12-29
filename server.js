@@ -403,10 +403,17 @@ const server = http.createServer(async (req, res) => {
       db.rooms.push(room); await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/join') {
-      const room = db.rooms.find(r => r.code === String(body.code || '').trim().toUpperCase());
-      if (!room) return send(res, 404, { error: 'No room with that code. Check the 6 characters.' });
-      if (!room.memberIds.includes(me.id)) room.memberIds.push(me.id);
-      await save(); return send(res, 200, stateFor(me, owner));
+      // Manual code entry and shareable invite links (/?room=CODE) both land
+      // here. Case-insensitive; joining a room you are already in is a
+      // graceful no-op that just opens the room.
+      const code = String(body.code || '').trim().toUpperCase();
+      const room = db.rooms.find(r => r.code === code);
+      if (!room) return send(res, 404, { error: `No room with code "${code || '(blank)'}". Check the invite link or the 6 characters and try again.` });
+      const already = room.memberIds.includes(me.id);
+      if (!already) room.memberIds.push(me.id);
+      await save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: already ? `You're already in "${room.name}" — welcome back!`
+          : `Welcome to "${room.name}"! 🎉 You're in.` });
     }
     // Room-scoped actions
     const room = roomOf(body.roomId);
