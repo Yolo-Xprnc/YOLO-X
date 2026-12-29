@@ -302,6 +302,60 @@ function roomView(room, me) {
       toName: (db.players.find(p => p.id === i.toId) || {}).name })),
   };
 }
+// Dashboard aggregates: real player activity only, counts/titles only (no
+// names, room names or codes). Ticks count once per player — room claims and
+// completed shared plans also tick the experience, so player.done is the
+// single source. Invites count every invite ever created across all rooms,
+// with accepted/completed broken out. Retired experiences are excluded from
+// the dashboard (owner curation still sees them in commonRanking).
+function dashboardFor(doneCounts) {
+  const playerCount = db.players.length;
+  const pct = n => playerCount ? Math.round(1000 * n / playerCount) / 10 : 0;
+  const inviteCounts = {};
+  let totalInvites = 0;
+  for (const room of db.rooms) for (const inv of room.invites || []) {
+    if (!inv.expId) continue;
+    const c = inviteCounts[inv.expId] || (inviteCounts[inv.expId] =
+      { total: 0, pending: 0, accepted: 0, completed: 0, declined: 0 });
+    c.total += 1; totalInvites += 1;
+    if (inv.status === 'completed') { c.completed += 1; c.accepted += 1; }
+    else if (inv.status === 'accepted') c.accepted += 1;
+    else if (inv.status === 'declined') c.declined += 1;
+    else c.pending += 1;
+  }
+  const entries = activeCatalog().map(e => {
+    const doneBy = doneCounts[e.id] || 0;
+    const inv = inviteCounts[e.id] || { total: 0, pending: 0, accepted: 0, completed: 0, declined: 0 };
+    return { id: e.id, title: e.title, category: e.category, place: e.place,
+      points: e.points, seedPct: e.seedPct, doneBy, pctDoneReal: pct(doneBy),
+      invites: inv.total, invitesPending: inv.pending,
+      invitesAccepted: inv.accepted, invitesCompleted: inv.completed,
+      invitesDeclined: inv.declined };
+  });
+  const byTitle = (a, b) => a.title.localeCompare(b.title);
+  const top = (list, cmp) => list.slice().sort(cmp).slice(0, 10);
+  return {
+    playerCount,
+    roomCount: db.rooms.length,
+    totalTicks: entries.reduce((s, e) => s + e.doneBy, 0),
+    totalInvites,
+    retiredExcluded: catalogAll().filter(e => db.retired[e.id]).length,
+    // Seed rarity estimates are shown alongside real counts until the
+    // player base is big enough for real percentages to mean much.
+    earlyDays: playerCount < 5,
+    mostCommon: top(entries.filter(e => e.doneBy > 0),
+      (a, b) => b.doneBy - a.doneBy || a.points - b.points || byTitle(a, b)),
+    // Rarest two ways, labelled in the UI: catalog rarity (points/seed %)
+    // and least-ticked by actual Yolo-X players so far.
+    rarestByCatalog: top(entries,
+      (a, b) => b.points - a.points || a.seedPct - b.seedPct || a.doneBy - b.doneBy || byTitle(a, b)),
+    leastTicked: top(entries,
+      (a, b) => a.doneBy - b.doneBy || b.points - a.points || a.seedPct - b.seedPct || byTitle(a, b)),
+    mostInvited: top(entries.filter(e => e.invites > 0),
+      (a, b) => b.invites - a.invites || b.invitesCompleted - a.invitesCompleted ||
+        b.invitesAccepted - a.invitesAccepted || byTitle(a, b)),
+  };
+}
 function stateFor(me, owner) {
   const players = db.players.map(publicPlayer).sort((a, b) => b.points - a.points);
   const doneCounts = {};
@@ -318,6 +372,7 @@ function stateFor(me, owner) {
     catalog, catalogCount: catalog.length, cap: CAP,
     categories: [...new Set(catalog.map(e => e.category))],
     players, playerCount: db.players.length,
+    dashboard: dashboardFor(doneCounts),
     history: db.history,
     me: me ? { ...publicPlayer(me), done: me.done || {} } : null,
     myRooms: me ? db.rooms.filter(r => r.memberIds.includes(me.id)).map(r => roomView(r, me)) : [],

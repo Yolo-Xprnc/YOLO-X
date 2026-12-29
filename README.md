@@ -51,6 +51,16 @@ No Muse account, no app install.
   "We did it!" awards both of you and records a group moment. You cannot invite
   (or be invited) to redo an experience either of you has currently selected;
   after unselecting, invites for it are possible again.
+- **Dashboard:** what players are actually doing, from real aggregate data —
+  **Most common** (ticked/claimed by the most players, with count and % of
+  players), **Most invited** (experiences friends most invite each other to
+  do together, with accepted/completed counts), **Rarest in the catalog**
+  (highest rarity points / lowest seed estimate), and **Least ticked on
+  Yolo-X** (fewest players so far). Each player counts once per experience;
+  invites count every invite created in any room; retired experiences are
+  excluded. Only totals are shown — never who ticked or invited what. With
+  few players it says so honestly and labels seed rarity estimates as
+  estimates next to the real percentages.
 - **Level Up:** quick wins and legendary quests ranked by points gained, each tied to
   a real place to do it.
 - **Moderation:** suicide/self-harm, assisted murder, killing/homicide, rape/sexual
