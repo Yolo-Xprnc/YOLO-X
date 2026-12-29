@@ -15,8 +15,16 @@ No Muse account, no app install.
   Festivals & Carnivals, Sports, Creatives, Local City — Dubai & Abu Dhabi with 25,
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).
   Capped at the top 150 rarest.
-- **Solo:** mix interests and work through a checklist grouped by category —
-  tick what you have done. One tick per user+experience (total points counted
+- **Solo:** built to avoid endless scrolling and ticking (first user
+  feedback): a **search box** finds an experience to tick directly, the
+  default view is a **category grid with progress (x/y ticked)** — tap a
+  category to see just that one — and **sticky category chips** (with x/y)
+  plus All / To do / Done filters narrow the list further. Rows are compact
+  (title + points + checkbox, hint collapsed) and **tap-anywhere-on-the-row
+  ticks instantly with no confirmation dialog**; tap again to unselect
+  (that is the undo). A **sticky summary bar** keeps your ticked count,
+  points and "Tick all shown" in reach. Mix interests still works (under
+  "Mix interests") and scopes the grid/chips. Tick what you have done. One tick per user+experience (total points counted
   exactly once, enforced in the UI and on the server). Solo picks are
   **picked up automatically in every room you are in** as unverified claims
   worth 75% competition points until friends believe them (full points),
@@ -62,8 +70,13 @@ No Muse account, no app install.
   "Show activities" / invite / claims sections (the claims header badges how
   many are waiting for believe/challenge) so the leaderboard is visible
   straight away on a phone.
-  Rooms have the same checklist grouped by category, showing each
-  experience's state for you. Manual claiming is for experiences you have
+  Rooms have the same checklist, with the same anti-scroll tools inside
+  "Show activities": **search box, sticky category chips (x/y) filtering
+  one category at a time, compact tap-to-select rows**, and a **sticky
+  claim bar** (selected summary + Claim button) so there is no scrolling
+  to the bottom to confirm. Expanded sections and scroll position survive
+  re-renders after ticking/claiming. Each experience shows its state for
+  you. Manual claiming is for experiences you have
   not ticked yet: select as many as you like (multi-select, live "N
   selected" summary) and claim them together in one batch — one optional
   photo proof attaches to the whole batch, and a written-in custom
@@ -110,6 +123,19 @@ No Muse account, no app install.
   estimates next to the real percentages.
 - **Level Up:** quick wins and legendary quests ranked by points gained, each tied to
   a real place to do it.
+- **Look & feel:** vibrant sunset-volcano design (deep purple → magenta →
+  coral → gold on a rich plum base, replacing the drab navy/orange): gradient
+  hero header and logo, glowing unique-players pill, glass pill tabs, and a
+  distinct colour + emoji icon per category (🥂 Hosting & Social, 🎪
+  Festivals & Carnivals, 🏅 Sports, 🎨 Creatives, 🌆 Local City, 🌋 Wild
+  Earth, 🌊 Ocean & Ice, 🪂 Heights & Speed, 🍜 Food & Drink, 🌍 People &
+  Culture, 🧘 Body & Mind) carried through category cards/chips, checklist
+  rows, progress/dashboard bars and category pills. Points are rarity
+  colour-coded (legendary 15+ gold/purple glow, rare 12–14 pink, uncommon
+  9–11 teal, everyday sky), leaderboard/dashboard top-3 get gold/silver/
+  bronze ranks, and ticking/selecting pops with a brief ring pulse. All
+  animation is disabled under `prefers-reduced-motion`; text colours clear
+  4.5:1 contrast on the plum cards and filled sunset buttons take dark text.
 - **How-to hints + booking links:** every catalog experience carries a
   "💡 How to tick it" hint (season, book-ahead, fitness/permit and practical
   tips) and an external booking/info link, shown in the Solo and room
