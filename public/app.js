@@ -65,7 +65,7 @@ async function joinPendingRoom(){
   }
 }
 window.copyInviteLink = async (code) => {
-  const room = S && S.myRooms.find(r=>r.code===code);
+  const room = S && (S.myRooms.find(r=>r.code===code) || (S.allRooms||[]).find(r=>r.code===code));
   const name = room ? room.name : 'our room';
   const link = roomInviteLink(code);
   const text = `Join my Yolo-X room "${name}": ${link} — sign in with a name + PIN and you'll land straight in the room.`;
@@ -461,7 +461,19 @@ function renderSubmit(){
 }
 function renderOwner(){
   if(!S.reviewQueue){ $('ownerPanel').innerHTML=ownerKey?'<p class="hint">Key not accepted.</p>':''; return; }
+  const allRooms=S.allRooms||[], access=S.playerRoomAccess||[], sum=S.roomAccessSummary||{};
+  const fmtDate=ts=>ts?new Date(ts).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
   $('ownerPanel').innerHTML=`
+  <h4>🏠 All rooms (${allRooms.length})</h4>
+  <p class="hint">${sum.rooms??allRooms.length} rooms · ${sum.players??S.playerCount} players · ${sum.memberships??0} memberships · ${sum.pendingClaims??0} pending claims. Newest first. Owner-only — nobody else can see this list. View only.</p>
+  ${allRooms.map(r=>`<div class="exp"><h4>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span>${r.pendingClaims?`<span class="badge pending">⏳ ${r.pendingClaims} pending claim${r.pendingClaims===1?'':'s'}</span>`:''}${r.challengedClaims?`<span class="badge challenged">⚔️ ${r.challengedClaims} challenged</span>`:''}</h4>
+    <div class="meta">Owner: ${esc(r.ownerName)} · ${r.memberCount} member${r.memberCount===1?'':'s'} · ${r.claimsCount} claims · ${r.invitesCount} invites${r.pendingInvites?` (${r.pendingInvites} pending)`:''} · created ${fmtDate(r.createdAt)}</div>
+    <div class="meta">👀 Can view: ${r.members.length?r.members.map(m=>esc(m.name)+(m.isOwner?' 👑':'')).join(', '):'nobody'}</div>
+    <div class="meta">${esc(roomInviteLink(r.code))}</div>
+    <button class="small" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button></div>`).join('')||'<p class="hint">No rooms yet.</p>'}
+  <h4>👀 Who can view which rooms</h4>
+  ${access.map(p=>`<div class="exp"><h4>${esc(p.name)} <span class="badge">${p.roomCount} room${p.roomCount===1?'':'s'}</span></h4>
+    <div class="meta">${p.rooms.length?p.rooms.map(r=>esc(r.name)+' ('+esc(r.code)+')'+(r.isOwner?' 👑 owner':'')).join(' · '):'No rooms — solo only'}</div></div>`).join('')||'<p class="hint">No players yet.</p>'}
   <h4>Review queue (${S.reviewQueue.length})</h4>
   ${S.reviewQueue.map(s=>`<div class="exp"><h4>${esc(s.title)}</h4>
     <div class="meta">${esc(s.category)} · ${esc(s.place||'')} · by ${esc(s.playerName)} · ${esc(s.status)}</div>
