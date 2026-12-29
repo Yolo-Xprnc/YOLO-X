@@ -422,6 +422,43 @@ function stateFor(me, owner) {
     mySubmissions: me ? db.submissions.filter(s => s.playerId === me.id) : [],
   };
   if (owner) {
+    // Owner-only "All rooms" + who-can-view-what. This is the ONLY place
+    // other rooms' names/codes/member lists leave the server: it is added
+    // solely when the request carries the correct OWNER_KEY. Regular state
+    // and the dashboard contain aggregates and the viewer's own rooms only.
+    const playerById = id => db.players.find(p => p.id === id);
+    out.allRooms = db.rooms.map(room => {
+      const members = (room.memberIds || []).map(playerById).filter(Boolean)
+        .map(p => ({ id: p.id, name: p.name, isOwner: p.id === room.ownerId }))
+        .sort((a, b) => (b.isOwner - a.isOwner) || a.name.localeCompare(b.name));
+      const claims = room.claims || [], invites = room.invites || [];
+      return {
+        id: room.id, name: room.name, code: room.code,
+        ownerId: room.ownerId,
+        ownerName: (playerById(room.ownerId) || {}).name || '(unknown)',
+        members, memberCount: members.length,
+        claimsCount: claims.length,
+        pendingClaims: claims.filter(c => c.verdict !== 'verified' && c.verdict !== 'challenged').length,
+        challengedClaims: claims.filter(c => c.verdict === 'challenged').length,
+        invitesCount: invites.length,
+        pendingInvites: invites.filter(i => !i.status || i.status === 'pending').length,
+        createdAt: room.createdAt || null,
+        invitePath: '/?room=' + encodeURIComponent(room.code),
+      };
+    }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.name.localeCompare(b.name)); // newest first
+    out.roomAccessSummary = {
+      rooms: db.rooms.length,
+      players: db.players.length,
+      memberships: out.allRooms.reduce((s, r) => s + r.memberCount, 0),
+      pendingClaims: out.allRooms.reduce((s, r) => s + r.pendingClaims, 0),
+    };
+    // Per-player view: which rooms each player can view (is a member of).
+    out.playerRoomAccess = db.players.map(p => {
+      const rooms = db.rooms.filter(r => (r.memberIds || []).includes(p.id))
+        .map(r => ({ id: r.id, name: r.name, code: r.code, isOwner: r.ownerId === p.id }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return { id: p.id, name: p.name, roomCount: rooms.length, rooms };
+    }).sort((a, b) => b.roomCount - a.roomCount || a.name.localeCompare(b.name));
     out.reviewQueue = db.submissions.filter(s => s.status === 'pending' || s.status === 'held')
       .map(s => ({ ...s, playerName: (db.players.find(p => p.id === s.playerId) || {}).name }));
     out.commonRanking = catalogAll().map(e => ({ id: e.id, title: e.title, category: e.category, points: e.points,

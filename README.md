@@ -89,7 +89,16 @@ No Muse account, no app install.
   submitter's profile/rooms, only exceptional ones are promoted into the catalog.
 - **Owner curation:** review queue (approve / promote / reject), most-common ranking
   to retire too-common experiences (earned points kept, restorable), and a
-  **History of evolution** timeline at the bottom of the app.
+  **History of evolution** timeline at the bottom of the app. The Owner tab
+  (unlocked with `OWNER_KEY`, enforced on the server) also shows **🏠 All
+  rooms** — every room anyone has created, newest first, with code, owner,
+  member count and full member list (👑 marks the room owner — i.e. who can
+  view that room), claims/invites counts, pending/challenged claim flags,
+  created date and invite link — plus **👀 Who can view which rooms**, a
+  per-player list of the rooms each player can access. View only (no
+  delete/rename). This data is only ever sent in the owner-unlocked state:
+  regular players' state and the Dashboard contain aggregates and their own
+  rooms only, never other rooms' names, codes or members.
 - **Sign-in:** name + PIN (no email). Same name + PIN on any phone signs back in.
 
 ## Stack
