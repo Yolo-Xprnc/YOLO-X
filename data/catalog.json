@@ -1,0 +1,1058 @@
+[
+ {
+  "id": "hosted-a-supper-club",
+  "title": "Hosted a supper club",
+  "category": "Hosting & Social",
+  "place": "Your home — ticketed or friends-only table",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "hosted-a-women-s-night",
+  "title": "Hosted a women's night",
+  "category": "Hosting & Social",
+  "place": "Home, rooftop or a private room",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "hosted-a-dinner-party-for-10",
+  "title": "Hosted a dinner party for 10+",
+  "category": "Hosting & Social",
+  "place": "Home with a long table",
+  "points": 7,
+  "seedPct": 15.4
+ },
+ {
+  "id": "hosted-a-themed-party",
+  "title": "Hosted a themed party",
+  "category": "Hosting & Social",
+  "place": "Costumes, era or cuisine theme",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "hosted-a-book-club",
+  "title": "Hosted a book club",
+  "category": "Hosting & Social",
+  "place": "Home or café, monthly",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "hosted-a-games-night",
+  "title": "Hosted a games night",
+  "category": "Hosting & Social",
+  "place": "Board games / cards tournament",
+  "points": 5,
+  "seedPct": 23.0
+ },
+ {
+  "id": "hosted-a-rooftop-or-pool-party",
+  "title": "Hosted a rooftop or pool party",
+  "category": "Hosting & Social",
+  "place": "Rooftop, pool deck or beach house",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "hosted-a-charity-fundraiser",
+  "title": "Hosted a charity fundraiser",
+  "category": "Hosting & Social",
+  "place": "Home gala or community hall",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "hosted-travellers-or-strangers-for-dinner",
+  "title": "Hosted travellers or strangers for dinner",
+  "category": "Hosting & Social",
+  "place": "Home — through a supper-club platform",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "hosted-a-party-for-50-people",
+  "title": "Hosted a party for 50+ people",
+  "category": "Hosting & Social",
+  "place": "Garden, hall or rented venue",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "hosted-a-murder-mystery-night",
+  "title": "Hosted a murder mystery night",
+  "category": "Hosting & Social",
+  "place": "Home with character cards",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "hosted-an-international-table",
+  "title": "Hosted an international table",
+  "category": "Hosting & Social",
+  "place": "Guests each bring a dish from a country",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "hosted-a-movie-night-under-the-stars",
+  "title": "Hosted a movie night under the stars",
+  "category": "Hosting & Social",
+  "place": "Garden / rooftop projector",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "hosted-a-brunch-club",
+  "title": "Hosted a brunch club",
+  "category": "Hosting & Social",
+  "place": "Home, rotating hosts",
+  "points": 5,
+  "seedPct": 23.0
+ },
+ {
+  "id": "hosted-a-festive-feast",
+  "title": "Hosted a festive feast",
+  "category": "Hosting & Social",
+  "place": "Diwali, Eid, Christmas or New Year table",
+  "points": 7,
+  "seedPct": 15.4
+ },
+ {
+  "id": "hosted-a-cooking-party-where-guests-cook",
+  "title": "Hosted a cooking party where guests cook",
+  "category": "Hosting & Social",
+  "place": "Home kitchen, everyone cooks a course",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "danced-at-mardi-gras",
+  "title": "Danced at Mardi Gras",
+  "category": "Festivals & Carnivals",
+  "place": "New Orleans, USA",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "been-to-glastonbury-festival",
+  "title": "Been to Glastonbury Festival",
+  "category": "Festivals & Carnivals",
+  "place": "Somerset, England",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "samba-d-at-rio-carnival",
+  "title": "Samba'd at Rio Carnival",
+  "category": "Festivals & Carnivals",
+  "place": "Rio de Janeiro, Brazil",
+  "points": 15,
+  "seedPct": 3.2
+ },
+ {
+  "id": "worn-a-mask-at-venice-carnival",
+  "title": "Worn a mask at Venice Carnival",
+  "category": "Festivals & Carnivals",
+  "place": "Venice, Italy",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "jumped-up-at-notting-hill-carnival",
+  "title": "Jumped up at Notting Hill Carnival",
+  "category": "Festivals & Carnivals",
+  "place": "London, England",
+  "points": 10,
+  "seedPct": 8.5
+ },
+ {
+  "id": "played-holi-in-india",
+  "title": "Played Holi in India",
+  "category": "Festivals & Carnivals",
+  "place": "Mathura / Vrindavan, India",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "got-soaked-at-songkran",
+  "title": "Got soaked at Songkran",
+  "category": "Festivals & Carnivals",
+  "place": "Bangkok / Chiang Mai, Thailand",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "celebrated-d-a-de-los-muertos",
+  "title": "Celebrated Día de los Muertos",
+  "category": "Festivals & Carnivals",
+  "place": "Oaxaca, Mexico",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "raised-a-stein-at-oktoberfest",
+  "title": "Raised a stein at Oktoberfest",
+  "category": "Festivals & Carnivals",
+  "place": "Munich, Germany",
+  "points": 10,
+  "seedPct": 8.5
+ },
+ {
+  "id": "threw-tomatoes-at-la-tomatina",
+  "title": "Threw tomatoes at La Tomatina",
+  "category": "Festivals & Carnivals",
+  "place": "Buñol, Spain",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "been-to-burning-man",
+  "title": "Been to Burning Man",
+  "category": "Festivals & Carnivals",
+  "place": "Black Rock Desert, Nevada, USA",
+  "points": 16,
+  "seedPct": 2.6
+ },
+ {
+  "id": "seen-the-harbin-ice-festival",
+  "title": "Seen the Harbin Ice Festival",
+  "category": "Festivals & Carnivals",
+  "place": "Harbin, China",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "celebrated-inti-raymi",
+  "title": "Celebrated Inti Raymi",
+  "category": "Festivals & Carnivals",
+  "place": "Cusco, Peru",
+  "points": 15,
+  "seedPct": 3.2
+ },
+ {
+  "id": "witnessed-timkat",
+  "title": "Witnessed Timkat",
+  "category": "Festivals & Carnivals",
+  "place": "Lalibela, Ethiopia",
+  "points": 16,
+  "seedPct": 2.6
+ },
+ {
+  "id": "marched-at-sydney-mardi-gras",
+  "title": "Marched at Sydney Mardi Gras",
+  "category": "Festivals & Carnivals",
+  "place": "Sydney, Australia",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "seen-the-running-of-the-bulls-as-spectator",
+  "title": "Seen the Running of the Bulls (as spectator)",
+  "category": "Festivals & Carnivals",
+  "place": "Pamplona, Spain",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "played-padel",
+  "title": "Played padel",
+  "category": "Sports",
+  "place": "Padel courts — Dubai has dozens",
+  "points": 5,
+  "seedPct": 23.0
+ },
+ {
+  "id": "played-a-badminton-match",
+  "title": "Played a badminton match",
+  "category": "Sports",
+  "place": "Local sports hall",
+  "points": 4,
+  "seedPct": 28.0
+ },
+ {
+  "id": "played-tennis-on-grass-or-clay",
+  "title": "Played tennis on grass or clay",
+  "category": "Sports",
+  "place": "Wimbledon-style grass / Roland Garros clay",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "sunrise-yoga-outdoors",
+  "title": "Sunrise yoga outdoors",
+  "category": "Sports",
+  "place": "Beach, rooftop or mountain",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "reformer-pilates-class",
+  "title": "Reformer Pilates class",
+  "category": "Sports",
+  "place": "Pilates studio",
+  "points": 5,
+  "seedPct": 23.0
+ },
+ {
+  "id": "surfing-a-real-wave-standing-up",
+  "title": "Surfing a real wave, standing up",
+  "category": "Sports",
+  "place": "Bali, Byron Bay or Taghazout",
+  "points": 10,
+  "seedPct": 8.5
+ },
+ {
+  "id": "skied-or-snowboarded-a-black-run",
+  "title": "Skied or snowboarded a black run",
+  "category": "Sports",
+  "place": "Alps, Rockies or Hokkaido",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "scuba-certification-padi-open-water",
+  "title": "Scuba certification (PADI Open Water)",
+  "category": "Sports",
+  "place": "Red Sea, Maldives or Great Barrier Reef",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "golf-at-a-famous-course",
+  "title": "Golf at a famous course",
+  "category": "Sports",
+  "place": "St Andrews, Pebble Beach or Emirates GC",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "watched-a-world-cup-match-live",
+  "title": "Watched a World Cup match live",
+  "category": "Sports",
+  "place": "Stadium, host country",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "watched-the-olympics-live",
+  "title": "Watched the Olympics live",
+  "category": "Sports",
+  "place": "Host city stadium",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "watched-a-grand-slam-final-live",
+  "title": "Watched a Grand Slam final live",
+  "category": "Sports",
+  "place": "Wimbledon / Roland Garros / US Open",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "completed-a-triathlon",
+  "title": "Completed a triathlon",
+  "category": "Sports",
+  "place": "Olympic distance or longer",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "cycled-100km-in-a-day",
+  "title": "Cycled 100km in a day",
+  "category": "Sports",
+  "place": "Road sportive or solo century",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "run-a-marathon",
+  "title": "Run a marathon",
+  "category": "Sports",
+  "place": "42.2km — Dubai, London, Berlin…",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "played-tennis-doubles-with-friends",
+  "title": "Played tennis doubles with friends",
+  "category": "Sports",
+  "place": "Local courts, proper match",
+  "points": 4,
+  "seedPct": 28.0
+ },
+ {
+  "id": "made-pottery-on-a-wheel",
+  "title": "Made pottery on a wheel",
+  "category": "Creatives",
+  "place": "Pottery studio workshop",
+  "points": 7,
+  "seedPct": 15.4
+ },
+ {
+  "id": "painted-a-canvas-you-re-proud-of",
+  "title": "Painted a canvas you're proud of",
+  "category": "Creatives",
+  "place": "Art class or home studio",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "exhibited-photography",
+  "title": "Exhibited photography",
+  "category": "Creatives",
+  "place": "Gallery, café wall or photo walk show",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "performed-a-poem-or-story-live",
+  "title": "Performed a poem or story live",
+  "category": "Creatives",
+  "place": "Open mic / spoken word night",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "learned-an-instrument-to-performance-level",
+  "title": "Learned an instrument to performance level",
+  "category": "Creatives",
+  "place": "Piano, guitar, violin, tabla…",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "performed-dance-on-stage",
+  "title": "Performed dance on stage",
+  "category": "Creatives",
+  "place": "Recital, show or flash mob",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "cooking-masterclass-with-a-chef",
+  "title": "Cooking masterclass with a chef",
+  "category": "Creatives",
+  "place": "Chef's studio / culinary school",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "made-your-own-jewellery",
+  "title": "Made your own jewellery",
+  "category": "Creatives",
+  "place": "Silversmithing workshop",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "blown-glass",
+  "title": "Blown glass",
+  "category": "Creatives",
+  "place": "Glassblowing studio",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "painted-a-mural-or-street-art",
+  "title": "Painted a mural or street art",
+  "category": "Creatives",
+  "place": "Legal wall / community mural",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "made-a-short-film",
+  "title": "Made a short film",
+  "category": "Creatives",
+  "place": "Phone film counts — screened for friends",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "learned-calligraphy",
+  "title": "Learned calligraphy",
+  "category": "Creatives",
+  "place": "Arabic, Chinese or Western calligraphy class",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "flower-arranging-workshop",
+  "title": "Flower arranging workshop",
+  "category": "Creatives",
+  "place": "Florist studio",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "made-your-own-perfume",
+  "title": "Made your own perfume",
+  "category": "Creatives",
+  "place": "Perfume atelier — Grasse or Dubai",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "built-furniture-from-wood",
+  "title": "Built furniture from wood",
+  "category": "Creatives",
+  "place": "Woodworking workshop",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "published-a-book",
+  "title": "Published a book",
+  "category": "Creatives",
+  "place": "Self-published counts",
+  "points": 16,
+  "seedPct": 2.6
+ },
+ {
+  "id": "sunrise-hot-air-balloon-over-the-desert",
+  "title": "Sunrise hot air balloon over the desert",
+  "category": "Local City",
+  "place": "Dubai desert, Margham",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "skydived-over-palm-jumeirah",
+  "title": "Skydived over Palm Jumeirah",
+  "category": "Local City",
+  "place": "Skydive Dubai",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "dinner-in-the-sky",
+  "title": "Dinner in the sky",
+  "category": "Local City",
+  "place": "Dubai Marina / Skydive Dubai area",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "burj-khalifa-at-sunrise",
+  "title": "Burj Khalifa at sunrise",
+  "category": "Local City",
+  "place": "At The Top, Downtown Dubai",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "abra-across-dubai-creek-souks",
+  "title": "Abra across Dubai Creek + souks",
+  "category": "Local City",
+  "place": "Deira / Bur Dubai",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "dhow-dinner-cruise",
+  "title": "Dhow dinner cruise",
+  "category": "Local City",
+  "place": "Dubai Creek or Marina",
+  "points": 6,
+  "seedPct": 18.8
+ },
+ {
+  "id": "kayaked-hatta-dam",
+  "title": "Kayaked Hatta Dam",
+  "category": "Local City",
+  "place": "Hatta, Dubai exclave",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "desert-safari-with-bedouin-camp-dinner",
+  "title": "Desert safari with Bedouin camp dinner",
+  "category": "Local City",
+  "place": "Dubai Conservation Reserve",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "deep-dive-dubai-world-s-deepest-pool",
+  "title": "Deep Dive Dubai (world's deepest pool)",
+  "category": "Local City",
+  "place": "Nad Al Sheba, Dubai",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "skied-indoors-at-ski-dubai",
+  "title": "Skied indoors at Ski Dubai",
+  "category": "Local City",
+  "place": "Mall of the Emirates",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "falconry-experience",
+  "title": "Falconry experience",
+  "category": "Local City",
+  "place": "Desert camp, Dubai",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "pearl-diving-heritage-experience",
+  "title": "Pearl diving heritage experience",
+  "category": "Local City",
+  "place": "Dubai / Abu Dhabi coast",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "dubai-fountain-from-a-boat",
+  "title": "Dubai Fountain from a boat",
+  "category": "Local City",
+  "place": "Burj Lake, Downtown Dubai",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "iftar-with-a-local-family",
+  "title": "Iftar with a local family",
+  "category": "Local City",
+  "place": "Emirati home, Ramadan",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "overnight-in-a-desert-resort",
+  "title": "Overnight in a desert resort",
+  "category": "Local City",
+  "place": "Bab Al Shams / Al Maha, Dubai",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "ferrari-world-fastest-roller-coaster",
+  "title": "Ferrari World fastest roller coaster",
+  "category": "Local City",
+  "place": "Yas Island, Abu Dhabi",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "louvre-abu-dhabi",
+  "title": "Louvre Abu Dhabi",
+  "category": "Local City",
+  "place": "Saadiyat Island, Abu Dhabi",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "sheikh-zayed-grand-mosque-at-sunset",
+  "title": "Sheikh Zayed Grand Mosque at sunset",
+  "category": "Local City",
+  "place": "Abu Dhabi",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "mangrove-kayaking",
+  "title": "Mangrove kayaking",
+  "category": "Local City",
+  "place": "Jubail Mangrove Park, Abu Dhabi",
+  "points": 10,
+  "seedPct": 8.5
+ },
+ {
+  "id": "seen-turtles-at-saadiyat",
+  "title": "Seen turtles at Saadiyat",
+  "category": "Local City",
+  "place": "Saadiyat Beach, Abu Dhabi",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "night-at-qasr-al-sarab",
+  "title": "Night at Qasr Al Sarab",
+  "category": "Local City",
+  "place": "Liwa Desert, Abu Dhabi",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "camel-trek-in-the-empty-quarter",
+  "title": "Camel trek in the Empty Quarter",
+  "category": "Local City",
+  "place": "Liwa, Abu Dhabi",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "yas-marina-f1-circuit-experience",
+  "title": "Yas Marina F1 circuit experience",
+  "category": "Local City",
+  "place": "Yas Island, Abu Dhabi",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "jebel-jais-world-s-longest-zipline",
+  "title": "Jebel Jais world's longest zipline",
+  "category": "Local City",
+  "place": "Ras Al Khaimah, UAE",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "watched-camel-racing",
+  "title": "Watched camel racing",
+  "category": "Local City",
+  "place": "Al Marmoom, Dubai",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "been-inside-a-volcano",
+  "title": "Been inside a volcano",
+  "category": "Wild Earth",
+  "place": "Thríhnúkagígur, Iceland",
+  "points": 16,
+  "seedPct": 2.6
+ },
+ {
+  "id": "touched-an-iceberg",
+  "title": "Touched an iceberg",
+  "category": "Wild Earth",
+  "place": "Ilulissat, Greenland / Antarctica",
+  "points": 15,
+  "seedPct": 3.2
+ },
+ {
+  "id": "seen-the-northern-lights",
+  "title": "Seen the Northern Lights",
+  "category": "Wild Earth",
+  "place": "Tromsø, Lapland or Iceland",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "walked-on-a-glacier",
+  "title": "Walked on a glacier",
+  "category": "Wild Earth",
+  "place": "Sólheimajökull, Iceland",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "seen-a-total-solar-eclipse",
+  "title": "Seen a total solar eclipse",
+  "category": "Wild Earth",
+  "place": "Path of totality, wherever it falls",
+  "points": 15,
+  "seedPct": 3.2
+ },
+ {
+  "id": "swum-in-a-bioluminescent-bay",
+  "title": "Swum in a bioluminescent bay",
+  "category": "Wild Earth",
+  "place": "Mosquito Bay, Puerto Rico",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "slept-in-a-treehouse-or-igloo",
+  "title": "Slept in a treehouse or igloo",
+  "category": "Wild Earth",
+  "place": "Treehotel Sweden / Kakslauttanen Finland",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "visited-antarctica",
+  "title": "Visited Antarctica",
+  "category": "Wild Earth",
+  "place": "Expedition cruise from Ushuaia",
+  "points": 18,
+  "seedPct": 1.7
+ },
+ {
+  "id": "dived-with-whale-sharks",
+  "title": "Dived with whale sharks",
+  "category": "Ocean & Ice",
+  "place": "Maldives, Oslob or Ningaloo",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "freedived-below-10-metres",
+  "title": "Freedived below 10 metres",
+  "category": "Ocean & Ice",
+  "place": "Freediving school, Dahab or Bali",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "sailed-across-an-ocean",
+  "title": "Sailed across an ocean",
+  "category": "Ocean & Ice",
+  "place": "Atlantic crossing, crewed yacht",
+  "points": 17,
+  "seedPct": 2.1
+ },
+ {
+  "id": "lived-on-a-boat-for-a-month",
+  "title": "Lived on a boat for a month+",
+  "category": "Ocean & Ice",
+  "place": "Liveaboard, marina or cruising",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "polar-plunge-in-icy-water",
+  "title": "Polar plunge in icy water",
+  "category": "Ocean & Ice",
+  "place": "Arctic / Antarctic / winter lake",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "kayaked-with-dolphins",
+  "title": "Kayaked with dolphins",
+  "category": "Ocean & Ice",
+  "place": "Kaikōura NZ / Musandam Oman",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "ice-fishing-on-a-frozen-lake",
+  "title": "Ice fishing on a frozen lake",
+  "category": "Ocean & Ice",
+  "place": "Lapland / Canada",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "hot-air-balloon-at-sunrise",
+  "title": "Hot air balloon at sunrise",
+  "category": "Heights & Speed",
+  "place": "Cappadocia, Bagan or Dubai desert",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "paraglided-tandem",
+  "title": "Paraglided tandem",
+  "category": "Heights & Speed",
+  "place": "Ölüdeniz, Interlaken or Bir Billing",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "skydived-tandem-or-solo",
+  "title": "Skydived (tandem or solo)",
+  "category": "Heights & Speed",
+  "place": "Any dropzone — Palm Jumeirah is iconic",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "bungee-jumped",
+  "title": "Bungee jumped",
+  "category": "Heights & Speed",
+  "place": "Queenstown, Macau Tower or Victoria Falls",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "helicopter-over-a-canyon",
+  "title": "Helicopter over a canyon",
+  "category": "Heights & Speed",
+  "place": "Grand Canyon, USA",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "drove-a-supercar-on-a-track",
+  "title": "Drove a supercar on a track",
+  "category": "Heights & Speed",
+  "place": "Dubai Autodrome / Yas Marina",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "ridden-the-trans-siberian-railway",
+  "title": "Ridden the Trans-Siberian Railway",
+  "category": "Heights & Speed",
+  "place": "Moscow to Vladivostok",
+  "points": 16,
+  "seedPct": 2.6
+ },
+ {
+  "id": "ate-a-python-or-other-extreme-delicacy",
+  "title": "Ate a python (or other extreme delicacy)",
+  "category": "Food & Drink",
+  "place": "Vietnam / Thailand specialty restaurants",
+  "points": 15,
+  "seedPct": 3.2
+ },
+ {
+  "id": "eaten-at-a-3-michelin-star-restaurant",
+  "title": "Eaten at a 3-Michelin-star restaurant",
+  "category": "Food & Drink",
+  "place": "Paris, Tokyo, Copenhagen…",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "street-food-tour-in-bangkok",
+  "title": "Street food tour in Bangkok",
+  "category": "Food & Drink",
+  "place": "Yaowarat / old town Bangkok",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "made-your-own-wine-cheese-or-chocolate",
+  "title": "Made your own wine, cheese or chocolate",
+  "category": "Food & Drink",
+  "place": "Vineyard / fromagerie / cacao farm",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "foraged-and-cooked-what-you-found",
+  "title": "Foraged and cooked what you found",
+  "category": "Food & Drink",
+  "place": "Guided forage walk",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "japanese-tea-ceremony",
+  "title": "Japanese tea ceremony",
+  "category": "Food & Drink",
+  "place": "Kyoto, Japan",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "eaten-durian-century-egg-or-insects",
+  "title": "Eaten durian, century egg or insects",
+  "category": "Food & Drink",
+  "place": "Southeast Asia markets",
+  "points": 10,
+  "seedPct": 8.5
+ },
+ {
+  "id": "stayed-with-a-local-family-abroad",
+  "title": "Stayed with a local family abroad",
+  "category": "People & Culture",
+  "place": "Homestay, any country",
+  "points": 11,
+  "seedPct": 7.0
+ },
+ {
+  "id": "learned-a-language-to-conversation",
+  "title": "Learned a language to conversation",
+  "category": "People & Culture",
+  "place": "Any language, real conversations",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "attended-a-wedding-in-another-culture",
+  "title": "Attended a wedding in another culture",
+  "category": "People & Culture",
+  "place": "Invited guest, abroad",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "volunteered-abroad",
+  "title": "Volunteered abroad",
+  "category": "People & Culture",
+  "place": "Conservation / community project",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "been-in-a-film-or-tv-show",
+  "title": "Been in a film or TV show",
+  "category": "People & Culture",
+  "place": "Extra or featured",
+  "points": 13,
+  "seedPct": 4.7
+ },
+ {
+  "id": "performed-on-stage-to-an-audience",
+  "title": "Performed on stage to an audience",
+  "category": "People & Culture",
+  "place": "Theatre, music or comedy",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "met-a-head-of-state-or-royalty",
+  "title": "Met a head of state or royalty",
+  "category": "People & Culture",
+  "place": "In person, real conversation",
+  "points": 16,
+  "seedPct": 2.6
+ },
+ {
+  "id": "silent-retreat-3-days",
+  "title": "Silent retreat (3+ days)",
+  "category": "Body & Mind",
+  "place": "Vipassana / monastery retreat",
+  "points": 14,
+  "seedPct": 3.8
+ },
+ {
+  "id": "ice-bath-challenge",
+  "title": "Ice bath challenge",
+  "category": "Body & Mind",
+  "place": "Wim Hof style, guided",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "climbed-a-5-000m-peak",
+  "title": "Climbed a 5,000m+ peak",
+  "category": "Body & Mind",
+  "place": "Kilimanjaro / Everest Base Camp trek",
+  "points": 15,
+  "seedPct": 3.2
+ },
+ {
+  "id": "100-days-of-daily-meditation",
+  "title": "100 days of daily meditation",
+  "category": "Body & Mind",
+  "place": "Home practice, unbroken streak",
+  "points": 12,
+  "seedPct": 5.7
+ },
+ {
+  "id": "float-tank-session",
+  "title": "Float tank session",
+  "category": "Body & Mind",
+  "place": "Sensory deprivation studio",
+  "points": 8,
+  "seedPct": 12.7
+ },
+ {
+  "id": "fasted-for-24-hours",
+  "title": "Fasted for 24 hours",
+  "category": "Body & Mind",
+  "place": "Water fast, safely",
+  "points": 9,
+  "seedPct": 10.4
+ },
+ {
+  "id": "walked-the-camino-de-santiago",
+  "title": "Walked the Camino de Santiago",
+  "category": "Body & Mind",
+  "place": "Spain, 100km+ section",
+  "points": 14,
+  "seedPct": 3.8
+ }
+]
