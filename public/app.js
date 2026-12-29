@@ -90,6 +90,19 @@ function badgeIcons(badges){
     ` <span class="player-badge" title="${esc(b.label)} — ${esc(b.description)}" aria-label="${esc(b.label)} badge">${esc(b.icon)}</span>`).join('');
 }
 const BADGE_LEGEND = '🧭 All-rounder = at least 1 crossed off from each category · ⭐ 10+ club = more than 10 crossed off in total';
+// Helpful hints + booking/info links for how to actually tick an experience.
+// Catalog entries carry hint + link {label,url}; promoted entries without
+// them get a generic fallback. External links open in a new tab; prices and
+// availability are never guaranteed.
+function hintHtml(e){
+  const hint=e.hint||`Start with ${e.place||'a reputable local operator'} — book ahead in season, check age/health/permit rules, and keep a weather backup day.`;
+  const link=e.link&&e.link.url?e.link:null;
+  return `<details class="howto"><summary>💡 How to tick it</summary>
+    <p>${esc(hint)}</p>
+    ${link?`<a class="howto-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label||'Search/book options')} ↗</a>
+    <span class="howto-note">External link · prices/availability not guaranteed</span>`:''}
+  </details>`;
+}
 function standing(){
   if(!S.me || S.playerCount<2) return 'Invite friends to see where you stand among players.';
   const better = S.players.filter(p=>p.points>S.me.points).length;
@@ -122,12 +135,13 @@ const isDone = e => !!(S.me.done||{})[e.id];
 // which removes its points and frees it to be selected again later.
 function expCard(e){
   const done = isDone(e);
-  return `<label class="check-item${done?' ticked':''}">
+  return `<div class="check-item${done?' ticked':''}">
     <input type="checkbox" ${done?'checked':''} onchange="tickDone('${e.id}',this)"
       aria-label="${done?'Ticked — unselect: ':'Tick as done: '}${esc(e.title)}">
     <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${done?' <span class="badge verified">Done ✓</span>':''}</span>
     <span class="meta">${esc(e.place)}<br>
-    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X${done?' · ticked — tap to unselect (points removed)':''}</span></span></label>`;
+    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X${done?' · ticked — tap checkbox to unselect (points removed)':''}</span>
+    ${hintHtml(e)}</span></div>`;
 }
 window.tickDone=(id,box)=>{
   const e=S.catalog.find(x=>x.id===id), title=e?e.title:'this experience';
@@ -193,10 +207,10 @@ function renderDashboard(){
   if(!d){ $('dashboard').innerHTML='<p class="hint">Dashboard loading…</p>'; return; }
   const mine=id=>(S.me.done||{})[id]?' <span class="badge verified">You ✓</span>':'';
   const bar=(n,max)=>`<span class="dash-bar"><span style="width:${max?Math.max(4,Math.round(100*n/max)):0}%"></span></span>`;
-  const row=(e,i,main,meta,max,n)=>`<div class="dash-row">
+  const row=(e,i,main,meta,max,n,showHow)=>`<div class="dash-row">
     <span class="dash-rank">${i+1}</span>
     <span class="dash-body"><span class="dash-title">${esc(e.title)} <span class="pts">+${e.points}</span>${mine(e.id)}</span>
-    <span class="meta">${esc(e.category)} · ${meta}</span>${bar(n,max)}</span>
+    <span class="meta">${esc(e.category)} · ${esc(e.place||'')} · ${meta}</span>${bar(n,max)}${showHow?hintHtml(e):''}</span>
     <span class="dash-count">${main}</span></div>`;
   const commonMax=d.mostCommon.length?d.mostCommon[0].doneBy:0;
   const invitedMax=d.mostInvited.length?d.mostInvited[0].invites:0;
@@ -227,16 +241,16 @@ function renderDashboard(){
     <p class="hint">Experiences people most invite another friend to do together.</p>
     ${d.mostInvited.length?d.mostInvited.map((e,i)=>row(e,i,`${e.invites}`,
       `${e.invites} invite${e.invites===1?'':'s'} · ${e.invitesAccepted} accepted · ${e.invitesCompleted} done together · ticked by ${e.doneBy} (${e.pctDoneReal}%)`,
-      invitedMax,e.invites)).join('')
+      invitedMax,e.invites,true)).join('')
       :'<p class="hint">No invites yet — invite a friend to do an experience together from any room, and the most-wanted ones will rank here.</p>'}
   </section>
   <section class="card"><h3>💎 Rarest in the catalog</h3>
-    <p class="hint">Highest rarity points, lowest seed estimate — the legendary end of Yolo-X.</p>
-    ${d.rarestByCatalog.map((e,i)=>row(e,i,`+${e.points}`,tickMeta(e),d.rarestByCatalog[0].points,e.points)).join('')}
+    <p class="hint">Highest rarity points, lowest seed estimate — the legendary end of Yolo-X. Tap “💡 How to tick it” for practical hints and booking/info links.</p>
+    ${d.rarestByCatalog.map((e,i)=>row(e,i,`+${e.points}`,tickMeta(e),d.rarestByCatalog[0].points,e.points,true)).join('')}
   </section>
   <section class="card"><h3>🦄 Least ticked on Yolo-X</h3>
     <p class="hint">Fewest players have done these so far — tick one and you are officially rare here.</p>
-    ${d.leastTicked.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),Math.max(1,commonMax),e.doneBy)).join('')}
+    ${d.leastTicked.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),Math.max(1,commonMax),e.doneBy,true)).join('')}
   </section>
   <p class="hint">How this counts: each player counts once per experience (solo tick, room claim, or completed shared plan). Invites count every invite created, in any room. Retired experiences are excluded${d.retiredExcluded?` (${d.retiredExcluded} retired right now)`:''}. Only totals are shown — never who ticked or invited what.</p>`;
 }
@@ -246,6 +260,7 @@ function renderLevelUp(){
   const item=e=>`<div class="exp"><h4>${esc(e.title)} <span class="pts">+${e.points}</span></h4>
     <div class="meta">${esc(e.place)} · only ${e.pctDone}% have done it<br>
     Doing this takes you to <b>${S.me.points+e.points} pts</b></div>
+    ${hintHtml(e)}
     <button class="small" onclick="toggleDone('${e.id}',true)">I did it ✓</button></div>`;
   $('levelup').innerHTML=`<h3>Quick wins</h3>${quick.map(item).join('')}<h3>Legendary quests</h3>${big.map(item).join('')}`;
 }
@@ -296,12 +311,13 @@ function roomChecklist(r){
     const note=claim?`claimed (${claim.verdict}) — tap to unselect/withdraw`
       :done?'ticked — tap to unselect'
       :chosen?'selected — claim it below with the rest of your picks':'tap to select for claiming';
-    return `<label class="check-item room-check${taken?' ticked':''}${chosen?' selected':''}" data-room-check="${r.id}" data-exp="${e.id}">
+    return `<div class="check-item room-check${taken?' ticked':''}${chosen?' selected':''}" data-room-check="${r.id}" data-exp="${e.id}">
       <input type="checkbox" ${taken||chosen?'checked':''}
         onchange="${taken?`unselectRoomExp('${r.id}','${e.id}','${claim?claim.id:''}',this)`:`selectRoomExp('${r.id}','${e.id}',this)`}"
         aria-label="${taken?'Selected — unselect: ':'Select to claim: '}${esc(e.title)}">
       <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${badge}</span>
-      <span class="meta">${esc(e.place)} · ${e.pctDone}% have done this · <span data-note>${note}</span></span></span></label>`;
+      <span class="meta">${esc(e.place)} · ${e.pctDone}% have done this · <span data-note>${note}</span></span>
+      ${hintHtml(e)}</span></div>`;
   };
   return groupedByCategory(S.catalog).map(([cat,items])=>{
     const locked=items.filter(e=>myClaims[e.id]||isDone(e)).length; // active selections

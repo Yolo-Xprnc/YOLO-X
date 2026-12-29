@@ -59,3 +59,12 @@ nav{overflow-x:auto}nav button{flex:1 0 auto;padding:10px 8px;font-size:13px;whi
 .leaderboard tr.leader td{background:rgba(255,209,102,.14);font-weight:700;border-bottom:2px solid #ffd166}
 .player-badge{font-size:1.05em;vertical-align:-1px}
 .badge-progress{background:#121126;border:1px solid #2e2d4d;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.5}
+details.howto{margin-top:8px;background:#121126;border:1px solid #2e2d4d;border-radius:12px;padding:8px 12px}
+details.howto summary{cursor:pointer;color:#ffd166;font-weight:700;font-size:14px;list-style:none}
+details.howto summary::-webkit-details-marker{display:none}
+details.howto summary::before{content:"▸ "}
+details.howto[open] summary::before{content:"▾ "}
+details.howto p{margin:8px 0;font-size:14px;line-height:1.5;color:#fffffe}
+.howto-link{display:inline-block;background:#ff8906;color:#0f0e17;font-weight:800;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:14px;margin:2px 8px 4px 0}
+.howto-note{color:#a7a9be;font-size:12px}
+.check-item{cursor:default}
