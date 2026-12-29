@@ -82,6 +82,14 @@ $('subBtn').onclick=()=>act('/api/submit',{title:$('subTitle').value,category:$(
 $('ownerBtn').onclick=async()=>{ ownerKey=$('ownerKey').value; sessionStorage.setItem('yolox-owner',ownerKey);
   try{ await refresh(); toast(S.reviewQueue?'Curation unlocked.':'That owner key was not accepted.'); }catch(e){ toast(e.message);} };
 
+// Achievement badges, computed server-side from what a player has currently
+// crossed off: 🧭 All-rounder (at least 1 from each category) and
+// ⭐ 10+ club (more than 10 in total). Shown next to names everywhere.
+function badgeIcons(badges){
+  return (badges||[]).map(b=>
+    ` <span class="player-badge" title="${esc(b.label)} — ${esc(b.description)}" aria-label="${esc(b.label)} badge">${esc(b.icon)}</span>`).join('');
+}
+const BADGE_LEGEND = '🧭 All-rounder = at least 1 crossed off from each category · ⭐ 10+ club = more than 10 crossed off in total';
 function standing(){
   if(!S.me || S.playerCount<2) return 'Invite friends to see where you stand among players.';
   const better = S.players.filter(p=>p.points>S.me.points).length;
@@ -93,7 +101,7 @@ function render(){
   $('auth').classList.toggle('hidden', loggedIn);
   $('tabs').classList.toggle('hidden', !loggedIn);
   $('app').classList.toggle('hidden', !loggedIn);
-  $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)} · ${S.me.points} pts · ${esc(S.me.tier)}</span>` : '';
+  $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)}${badgeIcons(S.me.badges)} · ${S.me.points} pts · ${esc(S.me.tier)}</span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
   const note = $('inviteNote');
@@ -156,8 +164,16 @@ function renderSolo(){
   const mine=S.catalog.filter(e=>selectedCats.has(e.category));
   const myPts=mine.filter(e=>(S.me.done||{})[e.id]).reduce((s,e)=>s+e.points,0);
   const maxPts=mine.reduce((s,e)=>s+e.points,0);
-  $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}</div>
+  const hasBadge=id=>(S.me.badges||[]).some(b=>b.id===id);
+  const missing=(S.me.missingCategories||[]);
+  const badgeProgress=`
+    <p class="badge-progress">🧭 <b>All-rounder</b> ${hasBadge('all-rounder')?'— earned! 🎉'
+      :`— ${S.me.categoriesCovered}/${S.me.categoriesTotal} categories covered${missing.length?` · still to cross off: ${missing.map(esc).join(', ')}`:''}`}<br>
+    ⭐ <b>10+ club</b> ${hasBadge('ten-plus')?'— earned! 🎉'
+      :`— ${S.me.doneCount} crossed off · ${11-S.me.doneCount} more to join (more than 10 in total)`}</p>`;
+  $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}${badgeIcons(S.me.badges)}</div>
     <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked</span></p>
+    ${badgeProgress}
     <p class="hint">Your checklist, grouped by category. Tick what you have done. Ticked by mistake, or challenged? Tap again to unselect — points are removed and you can select it again later.</p>`;
   $('chips').innerHTML=S.categories.map(c=>
     `<button class="chip ${selectedCats.has(c)?'on':''}" onclick="toggleCat('${esc(c)}')">${esc(c)}</button>`).join('');
@@ -193,6 +209,16 @@ function renderDashboard(){
     <div class="dash-stat"><b>${d.roomCount}</b><span>rooms</span></div>
   </div>
   ${d.earlyDays?'<p class="hint">Early days — with few players, counts move fast. Percentages below are real Yolo-X players; “seed estimate” is the catalog’s starting guess at how rare each experience is in the wider world.</p>':''}
+  <section class="card"><h3>🏅 Badge holders</h3>
+    <p class="hint">${BADGE_LEGEND}</p>
+    ${(()=>{ const holders=S.players.filter(p=>(p.badges||[]).length);
+      return holders.length?holders.map((p,i)=>`<div class="dash-row">
+        <span class="dash-rank">${i+1}</span>
+        <span class="dash-body"><span class="dash-title">${esc(p.name)}${badgeIcons(p.badges)}${p.id===S.me.id?' <span class="badge verified">You ✓</span>':''}</span>
+        <span class="meta">${p.badges.map(b=>esc(b.icon)+' '+esc(b.label)).join(' · ')} · ${p.doneCount} crossed off · ${p.categoriesCovered}/${p.categoriesTotal} categories · ${esc(p.tier)}</span></span>
+        <span class="dash-count">${p.points}</span></div>`).join('')
+      :'<p class="hint">No badge holders yet — cross off at least 1 from each category, or more than 10 in total, and your name lands here.</p>'; })()}
+  </section>
   <section class="card"><h3>🔥 Most common — ticked by most players</h3>
     ${d.mostCommon.length?d.mostCommon.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),commonMax,e.doneBy)).join('')
       :'<p class="hint">Nothing ticked yet — be the first. Tick experiences in Solo or claim them in a room and they will rank here.</p>'}
@@ -344,8 +370,9 @@ function roomHtml(r){
   <p class="hint">Share the invite link — friends sign in and land straight in this room, no code to type, no Muse needed.</p>
   <button class="small primary" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button>
   <span class="hint">${esc(roomInviteLink(r.code))}</span>
-  <h4>Leaderboard — most unique life</h4>
-  <table>${r.leaderboard.map((m,i)=>`<tr><td>${i+1}. ${esc(m.name)}</td><td>${m.competitionPoints} comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
+  <h4>🏆 Leaderboard — most unique life</h4>
+  <p class="hint">Highest competition points on top.<br>${BADGE_LEGEND}</p>
+  <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
   <h4>Room checklist — claim experiences</h4>
   <p class="hint">Grouped by category — tap a category to open it. Tick as many available experiences as you like,
   then claim them all together. Anything you have already ticked or claimed shows its state and cannot be
@@ -368,7 +395,7 @@ function roomHtml(r){
 function claimHtml(r,c){
   const yes=Object.values(c.votes).filter(v=>v==='yes').length, no=Object.values(c.votes).filter(v=>v==='no').length;
   const mine=c.playerId===S.me.id;
-  return `<div class="exp"><h4>${esc(c.playerName)}: ${esc(c.title)} <span class="pts">+${c.points}</span>
+  return `<div class="exp"><h4>${esc(c.playerName)}${badgeIcons(c.playerBadges)}: ${esc(c.title)} <span class="pts">+${c.points}</span>
     <span class="badge ${c.verdict}">${c.verdict==='verified'?'photo-verified ✓':c.verdict}</span></h4>
     ${c.photo?`<img class="proof" src="${c.photo}" alt="Photo proof">`:'<p class="meta">No photo proof attached.</p>'}
     <div class="meta">Have you done it too? Yes ${yes} · No ${no}</div>

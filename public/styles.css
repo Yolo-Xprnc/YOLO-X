@@ -55,3 +55,7 @@ nav{overflow-x:auto}nav button{flex:1 0 auto;padding:10px 8px;font-size:13px;whi
 .dash-count{flex:0 0 auto;font-size:20px;font-weight:900;color:#ff8906}
 .dash-bar{display:block;height:6px;border-radius:999px;background:#121126;overflow:hidden}
 .dash-bar span{display:block;height:100%;background:#2cb67d;border-radius:999px}
+
+.leaderboard tr.leader td{background:rgba(255,209,102,.14);font-weight:700;border-bottom:2px solid #ffd166}
+.player-badge{font-size:1.05em;vertical-align:-1px}
+.badge-progress{background:#121126;border:1px solid #2e2d4d;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.5}
