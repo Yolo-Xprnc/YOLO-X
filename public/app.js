@@ -49,24 +49,58 @@ function render(){
   if(!selectedCats.size) S.categories.forEach(c=>selectedCats.add(c));
   renderTogether(); renderSolo(); renderLevelUp(); renderSubmit(); renderOwner();
 }
+const isDone = e => !!(S.me.done||{})[e.id];
+// Checklist item: ticking is one-way. A ticked experience is locked for that
+// user — it cannot be unticked or picked again (server enforces this too).
 function expCard(e){
-  const done = !!(S.me.done||{})[e.id];
-  return `<div class="exp"><h4>${esc(e.title)} <span class="pts">+${e.points}</span></h4>
-    <div class="meta">${esc(e.category)} · ${esc(e.place)}<br>
-    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X</div>
-    <div class="row"><button class="${done?'done':''}" onclick="toggleDone('${e.id}',true)">Done it ✓</button>
-    <button class="${done?'':'never'}" onclick="toggleDone('${e.id}',false)">Never</button></div></div>`;
+  const done = isDone(e);
+  return `<label class="check-item${done?' ticked':''}">
+    <input type="checkbox" ${done?'checked disabled':''} onchange="tickDone('${e.id}',this)"
+      aria-label="${done?'Already ticked: ':'Tick as done: '}${esc(e.title)}">
+    <span class="check-body"><span class="check-title">${esc(e.title)} <span class="pts">+${e.points}</span>${done?' <span class="badge verified">Done ✓</span>':''}</span>
+    <span class="meta">${esc(e.place)}<br>
+    ${e.pctDone}% of people have done this${e.pctIsEstimate?' (early estimate)':''} · ${e.doneBy} on Yolo-X${done?' · ticked — cannot be picked again':''}</span></span></label>`;
 }
-window.toggleDone=(id,done)=>act('/api/toggle-done',{expId:id,done});
+window.tickDone=(id,box)=>{
+  const e=S.catalog.find(x=>x.id===id);
+  if(!box.checked) return;
+  if(!confirm(`Tick "${e?e.title:'this experience'}" as done?\n\nTicks are permanent — once ticked, you cannot untick it or pick it again.`)){
+    box.checked=false; return;
+  }
+  act('/api/toggle-done',{expId:id,done:true});
+};
+// Kept for Level Up's "I did it" button — same one-way tick, with confirmation.
+window.toggleDone=(id,done)=>{
+  if(!done) return toast('Ticks are permanent on Yolo-X — a ticked experience cannot be unticked or picked again.');
+  const e=S.catalog.find(x=>x.id===id);
+  if(e && isDone(e)) return toast('Already ticked — each experience can only be picked once.');
+  if(!confirm(`Tick "${e?e.title:'this experience'}" as done?\n\nTicks are permanent — once ticked, you cannot untick it or pick it again.`)) return;
+  act('/api/toggle-done',{expId:id,done:true});
+};
+// Experiences grouped by category, in catalog order — used by the checklist
+// and by the claim/invite pickers (which only offer unticked experiences).
+function groupedByCategory(list){
+  return S.categories.map(cat=>[cat,list.filter(e=>e.category===cat)]).filter(([,items])=>items.length);
+}
+function groupedOptions(list){
+  if(!list.length) return '<option value="">All ticked — nothing left to pick 🎉</option>';
+  return groupedByCategory(list).map(([cat,items])=>
+    `<optgroup label="${esc(cat)}">${items.map(e=>`<option value="${e.id}">${esc(e.title)} (+${e.points})</option>`).join('')}</optgroup>`).join('');
+}
 function renderSolo(){
   const mine=S.catalog.filter(e=>selectedCats.has(e.category));
   const myPts=mine.filter(e=>(S.me.done||{})[e.id]).reduce((s,e)=>s+e.points,0);
   const maxPts=mine.reduce((s,e)=>s+e.points,0);
   $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}</div>
-    <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences done</span></p>`;
+    <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked</span></p>
+    <p class="hint">Your checklist, grouped by category. Tick what you have done — ticks are permanent: a ticked experience is locked and cannot be picked again.</p>`;
   $('chips').innerHTML=S.categories.map(c=>
     `<button class="chip ${selectedCats.has(c)?'on':''}" onclick="toggleCat('${esc(c)}')">${esc(c)}</button>`).join('');
-  $('deck').innerHTML=mine.map(expCard).join('')||'<p class="hint">Pick at least one interest.</p>';
+  $('deck').innerHTML=groupedByCategory(mine).map(([cat,items])=>{
+    const ticked=items.filter(isDone).length;
+    return `<section class="check-group"><h3>${esc(cat)} <span class="badge">${ticked}/${items.length} ticked</span></h3>
+      ${items.map(expCard).join('')}</section>`;
+  }).join('')||'<p class="hint">Pick at least one interest.</p>';
 }
 window.toggleCat=c=>{ selectedCats.has(c)?selectedCats.delete(c):selectedCats.add(c); renderSolo(); };
 function renderLevelUp(){
@@ -104,12 +138,13 @@ function roomHtml(r){
   <h4>Leaderboard — most unique life</h4>
   <table>${r.leaderboard.map((m,i)=>`<tr><td>${i+1}. ${esc(m.name)}</td><td>${m.competitionPoints} comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
   <h4>Claim an experience</h4>
-  <select id="claimExp-${r.id}">${S.catalog.map(e=>`<option value="${e.id}">${esc(e.title)} (+${e.points})</option>`).join('')}</select>
+  <p class="hint">Only experiences you have not ticked yet — each one can be picked once.</p>
+  <select id="claimExp-${r.id}">${groupedOptions(S.catalog.filter(e=>!isDone(e)))}</select>
   <input id="claimCustom-${r.id}" placeholder="…or write your own experience">
   <label class="hint">Photo proof (optional, small image)<input type="file" accept="image/*" id="claimPhoto-${r.id}"></label>
   <button class="primary" onclick="claim('${r.id}')">Claim it</button>
   <h4>Invite a friend to do one together</h4>
-  <select id="invExp-${r.id}">${S.catalog.filter(e=>!(S.me.done||{})[e.id]).map(e=>`<option value="${e.id}">${esc(e.title)} (+${e.points})</option>`).join('')}</select>
+  <select id="invExp-${r.id}">${groupedOptions(S.catalog.filter(e=>!isDone(e)))}</select>
   <select id="invTo-${r.id}">${others.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')||'<option value="">No friends in room yet</option>'}</select>
   <button onclick="invite('${r.id}')">Send invite</button>
   <h4>Claims & proof</h4>
@@ -133,9 +168,13 @@ window.vote=(roomId,claimId,yes)=>act('/api/rooms/vote',{roomId,claimId,yes});
 window.verdict=(roomId,claimId,believe)=>act('/api/rooms/verdict',{roomId,claimId,believe});
 window.inviteRespond=(roomId,inviteId,action)=>{ act('/api/rooms/invite-respond',{roomId,inviteId,action});
   if(action==='complete') toast('🎉 Group moment! Points for everyone.'); };
-window.invite=roomId=>act('/api/rooms/invite',{roomId,expId:$('invExp-'+roomId).value,toId:$('invTo-'+roomId).value});
+window.invite=roomId=>{
+  if(!$('invExp-'+roomId).value) return toast('Nothing left to pick — you have ticked them all.');
+  act('/api/rooms/invite',{roomId,expId:$('invExp-'+roomId).value,toId:$('invTo-'+roomId).value});
+};
 window.claim=roomId=>{
   const custom=$('claimCustom-'+roomId).value.trim();
+  if(!custom && !$('claimExp-'+roomId).value) return toast('Nothing left to claim — you have ticked them all, or write your own.');
   const file=$('claimPhoto-'+roomId).files[0];
   const send=photo=>act('/api/rooms/claim',{roomId,expId:custom?null:$('claimExp-'+roomId).value,customTitle:custom||null,photo});
   if(!file) return send(null);

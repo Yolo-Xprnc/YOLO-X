@@ -22,3 +22,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 footer{margin-top:36px;border-top:1px solid #2e2d4d;padding-top:16px}
 .hist{border-left:3px solid #ff8906;padding:4px 0 4px 14px;margin:12px 0}.hist b{color:#ff8906}
 hr{border:none;border-top:1px solid #2e2d4d;margin:16px 0}
+.check-group{margin:22px 0}.check-group h3{margin:0 0 8px}
+.check-item{display:flex;gap:12px;align-items:flex-start;background:#1a1930;border:1px solid #2e2d4d;border-radius:16px;padding:14px;margin:10px 0;cursor:pointer}
+.check-item input[type=checkbox]{width:26px;height:26px;flex:0 0 auto;margin:2px 0 0;accent-color:#2cb67d;cursor:pointer}
+.check-item.ticked{opacity:.75;cursor:default;border-color:#2cb67d}
+.check-item.ticked input[type=checkbox]{cursor:default}
+.check-body{display:block}.check-title{display:block;font-size:18px;font-weight:700;margin-bottom:4px}
+.check-item.ticked .check-title{text-decoration:line-through;text-decoration-color:#2cb67d}
+.check-body .meta{display:block}
