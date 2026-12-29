@@ -76,6 +76,34 @@ window.copyInviteLink = async (code) => {
   try{ await navigator.clipboard.writeText(link); toast('Invite link copied — paste it to your friends: '+link); }
   catch(e){ prompt('Copy this invite link:', link); }
 };
+// Room deletion: the app owner (Owner tab, OWNER_KEY) can delete any room;
+// a room's creator can delete their own room from its Together card. The
+// server enforces both — this is just the strong confirmation: type the
+// exact room name, then confirm once more. Deleting removes the room, its
+// claims/invites/group moments/leaderboard/competition points and invite
+// link for everyone, but keeps every player's solo ticks (including ticks
+// earned via claims/shared plans there), total points and badges.
+window.deleteRoom=async roomId=>{
+  const mine=S.myRooms.find(r=>r.id===roomId);
+  const listed=(S.allRooms||[]).find(r=>r.id===roomId);
+  const room=mine||listed;
+  if(!room) return toast('That room no longer exists — it may already have been deleted.');
+  const members=mine?mine.members.length:(listed.memberCount??listed.members?.length??0);
+  const claims=mine?mine.claims.length:(listed.claimsCount??0);
+  const invites=mine?mine.invites.length:(listed.invitesCount??0);
+  const typed=prompt(
+    `Delete room "${room.name}" permanently?\n\n`+
+    `${members} member${members===1?'':'s'} will lose access. Its ${claims} claim${claims===1?'':'s'}, `+
+    `${invites} invite${invites===1?'':'s'}/shared plan${invites===1?'':'s'}, group moments, leaderboard `+
+    `and competition points will be removed, and its invite link will stop working.\n\n`+
+    `Everyone keeps their solo ticks (including ticks earned through claims or shared plans in this room), total points and badges.\n\n`+
+    `Type the room name exactly to continue:`);
+  if(typed===null) return; // cancelled
+  if(typed.trim()!==room.name) return toast(`Room name did not match — "${room.name}" was not deleted.`);
+  if(!confirm(`Really delete "${room.name}"? This cannot be undone.`)) return;
+  const ok=await act('/api/rooms/delete',{roomId,confirmName:typed.trim()});
+  if(ok) delete selectedRoomExp[roomId];
+};
 $('createRoom').onclick=()=>act('/api/rooms/create',{name:$('roomName').value});
 $('joinRoom').onclick=()=>act('/api/rooms/join',{code:$('joinCode').value});
 $('subBtn').onclick=()=>act('/api/submit',{title:$('subTitle').value,category:$('subCategory').value,place:$('subPlace').value});
@@ -114,6 +142,11 @@ function render(){
   $('auth').classList.toggle('hidden', loggedIn);
   $('tabs').classList.toggle('hidden', !loggedIn);
   $('app').classList.toggle('hidden', !loggedIn);
+  // First-page unique-user count: aggregate only, visible to everyone
+  // (signed in or not). One count per registered player — signing back in
+  // with the same name + PIN does not add another.
+  const uniqueUsers = S.uniqueUserCount ?? S.playerCount ?? 0;
+  $('userCount').textContent = `👥 ${uniqueUsers} unique player${uniqueUsers===1?'':'s'}`;
   $('meBar').innerHTML = loggedIn ? `<span class="badge">${esc(S.me.name)}${badgeIcons(S.me.badges)} · ${S.me.points} pts · ${esc(S.me.tier)}</span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
@@ -386,6 +419,8 @@ function roomHtml(r){
   <p class="hint">Share the invite link — friends sign in and land straight in this room, no code to type, no Muse needed.</p>
   <button class="small primary" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button>
   <span class="hint">${esc(roomInviteLink(r.code))}</span>
+  ${r.ownerId===S.me.id?`<div><button class="small danger" onclick="deleteRoom('${r.id}')">🗑 Delete this room</button>
+  <span class="hint">You created this room. Deleting removes it for everyone; solo ticks, total points and badges are kept.</span></div>`:''}
   <h4>🏆 Leaderboard — most unique life</h4>
   <p class="hint">Highest competition points on top.<br>${BADGE_LEGEND}</p>
   <table class="leaderboard">${[...r.leaderboard].sort((a,b)=>b.competitionPoints-a.competitionPoints||b.points-a.points||a.name.localeCompare(b.name)).map((m,i)=>`<tr class="${i===0?'leader':''}"><td>${['🥇','🥈','🥉'][i]||''} ${i+1}. ${esc(m.name)}${badgeIcons(m.badges)}${i===0?' 👑':''}</td><td><strong>${m.competitionPoints}</strong> comp pts</td><td>${m.points} total · ${esc(m.tier)}</td></tr>`).join('')}</table>
@@ -465,12 +500,13 @@ function renderOwner(){
   const fmtDate=ts=>ts?new Date(ts).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
   $('ownerPanel').innerHTML=`
   <h4>🏠 All rooms (${allRooms.length})</h4>
-  <p class="hint">${sum.rooms??allRooms.length} rooms · ${sum.players??S.playerCount} players · ${sum.memberships??0} memberships · ${sum.pendingClaims??0} pending claims. Newest first. Owner-only — nobody else can see this list. View only.</p>
+  <p class="hint">${sum.rooms??allRooms.length} rooms · ${sum.players??S.playerCount} players · ${sum.memberships??0} memberships · ${sum.pendingClaims??0} pending claims. Newest first. Owner-only — nobody else can see this list. As owner you can delete any room (typed-name confirmation; members keep their solo ticks, total points and badges).</p>
   ${allRooms.map(r=>`<div class="exp"><h4>${esc(r.name)} <span class="badge">Code: ${esc(r.code)}</span>${r.pendingClaims?`<span class="badge pending">⏳ ${r.pendingClaims} pending claim${r.pendingClaims===1?'':'s'}</span>`:''}${r.challengedClaims?`<span class="badge challenged">⚔️ ${r.challengedClaims} challenged</span>`:''}</h4>
     <div class="meta">Owner: ${esc(r.ownerName)} · ${r.memberCount} member${r.memberCount===1?'':'s'} · ${r.claimsCount} claims · ${r.invitesCount} invites${r.pendingInvites?` (${r.pendingInvites} pending)`:''} · created ${fmtDate(r.createdAt)}</div>
     <div class="meta">👀 Can view: ${r.members.length?r.members.map(m=>esc(m.name)+(m.isOwner?' 👑':'')).join(', '):'nobody'}</div>
     <div class="meta">${esc(roomInviteLink(r.code))}</div>
-    <button class="small" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button></div>`).join('')||'<p class="hint">No rooms yet.</p>'}
+    <button class="small" onclick="copyInviteLink('${esc(r.code)}')">Copy invite link</button>
+    <button class="small danger" onclick="deleteRoom('${r.id}')">🗑 Delete room</button></div>`).join('')||'<p class="hint">No rooms yet.</p>'}
   <h4>👀 Who can view which rooms</h4>
   ${access.map(p=>`<div class="exp"><h4>${esc(p.name)} <span class="badge">${p.roomCount} room${p.roomCount===1?'':'s'}</span></h4>
     <div class="meta">${p.rooms.length?p.rooms.map(r=>esc(r.name)+' ('+esc(r.code)+')'+(r.isOwner?' 👑 owner':'')).join(' · '):'No rooms — solo only'}</div></div>`).join('')||'<p class="hint">No players yet.</p>'}
