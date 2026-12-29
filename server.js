@@ -617,6 +617,35 @@ const server = http.createServer(async (req, res) => {
       ensureAutoClaimsEverywhere(me);
       await save(); return send(res, 200, stateFor(me, owner));
     }
+    if (p === '/api/toggle-done-many') {
+      // Tick many experiences at once (Solo "tick all" / per-category).
+      // Up to the whole catalog in one go. All-or-nothing validation;
+      // already-ticked ids are skipped (never double-counted), duplicate
+      // ids in the request are rejected.
+      const rawIds = Array.isArray(body.expIds) ? body.expIds.map(x => String(x)) : [];
+      if (!rawIds.length) return send(res, 400, { error: 'Nothing selected to tick.' });
+      if (rawIds.length > catalogAll().length)
+        return send(res, 400, { error: `Tick up to all ${catalogAll().length} experiences at a time — you selected ${rawIds.length}.` });
+      if (new Set(rawIds).size !== rawIds.length)
+        return send(res, 409, { error: 'That selection lists an experience twice — nothing was ticked.' });
+      const exps = [];
+      for (const id of rawIds) {
+        const e = expById(id);
+        if (!e || db.retired[id])
+          return send(res, 404, { error: `"${e ? e.title : id}" is not in the catalog (or has retired) — nothing was ticked. Refresh and pick again.` });
+        exps.push(e);
+      }
+      me.done = me.done || {};
+      const fresh = exps.filter(e => !hasDone(me, e.id));
+      for (const e of fresh) me.done[e.id] = true;
+      ensureAutoClaimsEverywhere(me); // solo picks count in every room (75% unverified)
+      await save();
+      const pts = fresh.reduce((sum, e) => sum + e.points, 0);
+      return send(res, 200, { ...stateFor(me, owner),
+        notice: fresh.length
+          ? `Ticked ${fresh.length} experience${fresh.length === 1 ? '' : 's'} (+${pts} pts) — they count automatically in every room you are in (75% competition points until friends believe them).`
+          : 'All of those were already ticked — nothing changed.' });
+    }
     if (p === '/api/rooms/create') {
       const name = String(body.name || 'Our room').trim().slice(0, 60) || 'Our room';
       if (moderate(name).verdict !== 'ok') return send(res, 400, { error: 'That room name does not fit Yolo-X guidelines.' });
@@ -658,7 +687,8 @@ const server = http.createServer(async (req, res) => {
       // experience counting in another room is fine (comp is per room).
       // All-or-nothing: everything is validated before anything changes.
       if (needRoom()) return;
-      const MAX_BATCH = 20;
+      // Up to ALL catalog experiences in one batch (+1 written-in custom).
+      const MAX_BATCH = catalogAll().length + 1;
       const rawIds = Array.isArray(body.expIds) ? body.expIds
         : (body.expId ? [body.expId] : []);
       const expIds = rawIds.map(x => String(x));
@@ -702,7 +732,7 @@ const server = http.createServer(async (req, res) => {
       if (!items.length)
         return send(res, 400, { error: 'Tick at least one experience in the room checklist — or write your own. (Solo ticks already count here automatically.)' });
       if (items.length > MAX_BATCH)
-        return send(res, 400, { error: `Claim up to ${MAX_BATCH} experiences at a time — you selected ${items.length}. Nothing was claimed; split it into two batches.` });
+        return send(res, 400, { error: `Claim up to all ${catalogAll().length} catalog experiences at a time — you selected ${items.length}. Nothing was claimed.` });
       const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
       if (photo && photo.length > 2_500_000) return send(res, 400, { error: 'Photo too large — please use a smaller image. Nothing was claimed.' });
       // All validation passed. New claims are created pending (newest batch

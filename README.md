@@ -57,12 +57,19 @@ No Muse account, no app install.
   exists in the room (manual, verified, challenged), that status governs and
   no duplicate is created; total points are never double-counted.
   Leaderboard: highest competition points on top, 🏆/🥇🥈🥉 and 👑 for #1.
+  Room cards open with just the room name/code, invite link and leaderboard;
+  activities/checklist, invites and claims & proof sit behind expandable
+  "Show activities" / invite / claims sections (the claims header badges how
+  many are waiting for believe/challenge) so the leaderboard is visible
+  straight away on a phone.
   Rooms have the same checklist grouped by category, showing each
   experience's state for you. Manual claiming is for experiences you have
   not ticked yet: select as many as you like (multi-select, live "N
   selected" summary) and claim them together in one batch — one optional
   photo proof attaches to the whole batch, and a written-in custom
-  experience can ride along (max 20 per batch). Batch claims are
+  experience can ride along — up to **all 132 catalog experiences in one
+  batch** ("Select all available" in the room checklist, or tick everything
+  at once from Solo: "Tick all shown" / per-category "Tick all left"). Batch claims are
   all-or-nothing: a conflict (duplicate active claim in this room, retired)
   rejects the whole batch naming the conflict, with no partial claims.
   Claiming also ticks the experience solo, so it then counts automatically
