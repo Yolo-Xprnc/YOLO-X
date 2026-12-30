@@ -70,7 +70,8 @@ function showAbout(){
 $('enterBtn').onclick=enterApp;
 $('aboutBtn').onclick=showAbout;
 $('aboutFooterBtn').onclick=showAbout;
-$('quick5Btn').onclick=()=>startQuick5();
+const quick5BtnEl=$('quick5Btn');
+if(quick5BtnEl) quick5BtnEl.addEventListener('click',()=>startQuick5());
 applyLanding();
 async function api(path, body){
   const r = await fetch(path,{method: body?'POST':'GET',headers:{'Content-Type':'application/json',
@@ -216,6 +217,9 @@ function standing(){
   return `Top ${pct}% of ${S.playerCount} players worldwide on Yolo-X`;
 }
 
+// Defined before Quick 5 (its first user) so startQuick5 can never hit a
+// temporal-dead-zone error if invoked early.
+const isDone = e => !!(S && S.me && S.me.done && S.me.done[e.id]);
 // ⚡ Quick 5 — punchy first step (first family feedback: show 5 experiences
 // from common to rare to keep a new user interested). One card at a time,
 // common -> legendary, Done it / Not yet, instant points, score reveal.
@@ -233,7 +237,7 @@ const QUICK5_BANDS=[[0,6],[7,10],[11,13],[14,16],[17,99]]; // points per step
 let quick5=null; // {items:[{exp,icon,label,hook}], index, gained, doneTitles, busy}
 const quick5SeenKey=()=>S&&S.me?'yolox-quick5-seen:'+S.me.id:null;
 function quick5Items(){
-  if(!S||!S.me) return [];
+  if(!S||!S.me||!Array.isArray(S.catalog)) return [];
   const used=new Set(), usedCats=new Set(), items=[];
   QUICK5_PICKS.forEach((pick,i)=>{
     let exp=S.catalog.find(e=>e.id===pick.id&&!isDone(e)&&!used.has(e.id));
@@ -242,13 +246,13 @@ function quick5Items(){
       exp=S.catalog.filter(e=>!isDone(e)&&!used.has(e.id)&&e.points>=lo&&e.points<=hi)
         .sort((a,b)=>(usedCats.has(a.category)-usedCats.has(b.category))
           ||Math.abs(a.points-(lo+hi)/2)-Math.abs(b.points-(lo+hi)/2)
-          ||b.seedPct-a.seedPct)[0];
+          ||(b.seedPct||0)-(a.seedPct||0))[0];
     }
     if(exp){ used.add(exp.id); usedCats.add(exp.category);
       items.push({exp,icon:pick.icon,label:pick.label,hook:pick.hook}); }
   });
   // Keep the escalating common -> rare order even after swaps.
-  return items.sort((a,b)=>a.exp.points-b.exp.points||b.exp.seedPct-a.exp.seedPct);
+  return items.sort((a,b)=>a.exp.points-b.exp.points||(b.exp.seedPct||0)-(a.exp.seedPct||0));
 }
 function maybeStartQuick5(){
   // New users (nothing ticked yet) get it once, after sign-in and after any
@@ -258,18 +262,35 @@ function maybeStartQuick5(){
   if(storageGet(quick5SeenKey())==='1') return;
   startQuick5();
 }
+let quick5ReturnScroll=null; // page scroll to restore when Quick 5 closes
 window.startQuick5=()=>{
-  if(!S||!S.me) return toast('Sign in first (name + PIN), then take the Quick 5.');
-  const items=quick5Items();
-  if(!items.length) return toast('You have ticked everything in the Quick 5 range — legendary. 🎉');
-  quick5={items,index:0,gained:0,doneTitles:[],busy:false};
-  renderQuick5();
+  // A tap must always do something visible — never fail silently.
+  try{
+    if(!S||!S.me) return toast('Sign in first (name + PIN), then take the Quick 5.');
+    const items=quick5Items();
+    if(!items.length) return toast('You have ticked everything in the Quick 5 range — legendary. 🎉');
+    // Appear at the top immediately: remember where the user was, jump the
+    // page to the top, then open the (top-anchored) overlay.
+    if(!quick5) quick5ReturnScroll=window.scrollY||window.pageYOffset||0;
+    window.scrollTo(0,0);
+    quick5={items,index:0,gained:0,doneTitles:[],busy:false};
+    renderQuick5();
+  }catch(e){
+    quick5=null;
+    const box=$('quick5'); if(box) box.classList.add('hidden');
+    document.body.classList.remove('quick5-open');
+    if(quick5ReturnScroll!==null){ window.scrollTo(0,quick5ReturnScroll); quick5ReturnScroll=null; }
+    toast('Quick 5 hit a snag — please refresh and try again.');
+  }
 };
 function closeQuick5(){
   const key=quick5SeenKey(); if(key) storageSet(key,'1');
   quick5=null;
   $('quick5').classList.add('hidden');
   document.body.classList.remove('quick5-open');
+  // Back to where the user was before Quick 5 jumped the page to the top.
+  // (quick5Go overrides this with its own scrollTo(0,0) after closing.)
+  if(quick5ReturnScroll!==null){ window.scrollTo(0,quick5ReturnScroll); quick5ReturnScroll=null; }
 }
 window.skipQuick5=()=>{ closeQuick5(); toast('No problem — replay any time with ⚡ Quick 5 up top.'); };
 function quick5Dots(){
@@ -280,6 +301,9 @@ function renderQuick5(){
   if(!quick5) return;
   const box=$('quick5'); box.classList.remove('hidden');
   document.body.classList.add('quick5-open');
+  // Every card starts at the top of the viewport/overlay, never mid-scroll.
+  box.scrollTop=0;
+  const cardEl=$('quick5Card'); if(cardEl) cardEl.scrollTop=0;
   if(quick5.index>=quick5.items.length){ // score reveal
     const total=S.me.points, gained=quick5.gained;
     $('quick5Card').innerHTML=`
@@ -307,7 +331,7 @@ function renderQuick5(){
     <p class="quick5-rarity">${esc(label)} · ${ptsHtml(e)}</p>
     <h2 id="quick5Title" class="quick5-title">${esc(e.title)}</h2>
     <p class="quick5-hook">${esc(hook)}<br>
-      <span class="meta">${catPill(e.category)} ${esc(e.place)} · ${e.pctDone}% have done this${e.pctIsEstimate?' (early estimate)':''}</span></p>
+      <span class="meta">${catPill(e.category)} ${esc(e.place)} · ${e.pctDone??e.seedPct??'—'}% have done this${e.pctIsEstimate?' (early estimate)':''}</span></p>
     <div class="quick5-actions">
       <button class="primary quick5-done" ${quick5.busy?'disabled':''} onclick="quick5Answer(true)">Done it ✓</button>
       <button class="quick5-notyet" ${quick5.busy?'disabled':''} onclick="quick5Answer(false)">Not yet →</button>
@@ -385,7 +409,6 @@ function render(){
   for(const k of openKeep){ const d=document.querySelector(`details[data-keep="${k}"]`); if(d) d.open=true; }
   if(scrollY) window.scrollTo(0,scrollY);
 }
-const isDone = e => !!(S.me.done||{})[e.id];
 // Solo checklist item: one tick per user+experience (total points counted
 // once). A tick is picked up automatically in the player's rooms as an
 // unverified claim (75% comp points until believed). Unselecting the tick
