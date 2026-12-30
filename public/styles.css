@@ -193,10 +193,10 @@ html.yolox-about #siteShell{display:none}
 .room-card{border-top:5px solid transparent;
   background:linear-gradient(160deg,rgba(139,92,246,.22),rgba(255,61,127,.08) 55%,rgba(255,179,71,.07)),linear-gradient(180deg,var(--card),var(--card2)) padding-box,
     linear-gradient(92deg,var(--violet),var(--pink),var(--orange)) border-box}
-input,select,button{width:100%;padding:13px;border-radius:14px;font-size:16px;margin:6px 0;
+input,select,textarea,button{width:100%;padding:13px;border-radius:14px;font-size:16px;margin:6px 0;
   border:1px solid var(--border);background:rgba(22,8,38,.72);color:var(--ink)}
-input::placeholder{color:var(--faint)}
-input:focus,select:focus{outline:none;border-color:var(--pink);
+input::placeholder,textarea::placeholder{color:var(--faint)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pink);
   box-shadow:0 0 0 3px rgba(255,61,127,.30)}
 button{cursor:pointer;font-weight:800;
   background:linear-gradient(160deg,#4c2a7d,#37205e);box-shadow:0 6px 16px rgba(6,0,20,.35)}
@@ -527,3 +527,11 @@ nav button.active .tab-badge{background:var(--dark-text);color:var(--gold);
 .activity-text{display:block;font-weight:750;line-height:1.4}
 .activity-body .meta{display:block;margin-top:2px;font-size:12.5px}
 .activity-open{flex:0 0 auto;margin:2px 0 0}
+
+/* Feedback & reviews (Suggest tab form, Owner tab list) */
+textarea{font-family:inherit;resize:vertical;min-height:96px}
+.feedback-stars{display:flex;align-items:center;gap:4px;margin:6px 0}
+.feedback-stars .star-btn{width:auto;margin:0;padding:4px 6px;font-size:30px;line-height:1;
+  background:none;border:none;box-shadow:none;color:var(--faint);cursor:pointer}
+.feedback-stars .star-btn.on{color:var(--gold);filter:drop-shadow(0 2px 8px rgba(255,209,102,.6))}
+.exp.feedback-unread{border-color:var(--gold);box-shadow:0 0 0 1px rgba(255,209,102,.45),var(--shadow)}

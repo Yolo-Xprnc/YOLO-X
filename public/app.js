@@ -160,7 +160,24 @@ window.deleteRoom=async roomId=>{
 };
 $('createRoom').onclick=()=>act('/api/rooms/create',{name:$('roomName').value});
 $('joinRoom').onclick=()=>act('/api/rooms/join',{code:$('joinCode').value});
-$('subBtn').onclick=()=>act('/api/submit',{title:$('subTitle').value,category:$('subCategory').value,place:$('subPlace').value});
+$('subBtn').onclick=async()=>{ const ok=await act('/api/submit',{title:$('subTitle').value,category:$('subCategory').value,place:$('subPlace').value});
+  if(ok){ $('subTitle').value=''; $('subPlace').value=''; } };
+// Feedback & reviews (Suggest tab): optional 1-5 stars + text, signed-in
+// players only, visible ONLY to the owner in the Owner tab.
+let feedbackRating=0;
+function renderFeedbackStars(){
+  const box=$('feedbackStars'); if(!box) return;
+  box.innerHTML=[1,2,3,4,5].map(n=>
+    `<button type="button" class="star-btn${n<=feedbackRating?' on':''}" role="radio" aria-checked="${n===feedbackRating}" aria-label="${n} star${n===1?'':'s'}" onclick="setFeedbackRating(${n})">${n<=feedbackRating?'★':'☆'}</button>`).join('')
+    +(feedbackRating?`<span class="hint">${feedbackRating}/5</span>`:'<span class="hint">Tap to rate (optional)</span>');
+}
+window.setFeedbackRating=n=>{ feedbackRating=(feedbackRating===n?0:n); renderFeedbackStars(); };
+const feedbackBtnEl=$('feedbackBtn');
+if(feedbackBtnEl) feedbackBtnEl.onclick=async()=>{
+  const ok=await act('/api/feedback',{rating:feedbackRating||null,text:$('feedbackText').value});
+  if(ok){ $('feedbackText').value=''; feedbackRating=0; renderFeedbackStars(); }
+};
+renderFeedbackStars();
 $('ownerBtn').onclick=async()=>{ ownerKey=$('ownerKey').value; sessionStorage.setItem('yolox-owner',ownerKey);
   try{ await refresh(); toast(S.reviewQueue?'Curation unlocked.':'That owner key was not accepted.'); }catch(e){ toast(e.message);} };
 
@@ -390,7 +407,7 @@ function render(){
   if(tBadge){ tBadge.textContent=unread>99?'99+':String(unread);
     tBadge.classList.toggle('hidden',!loggedIn||!unread);
     tBadge.setAttribute('aria-label',unread+' unread activit'+(unread===1?'y':'ies')); }
-  $('meBar').innerHTML = loggedIn ? `<span class="me-pill">${esc(S.me.name)}${badgeIcons(S.me.badges)} · <b>${S.me.points} pts</b></span>` : '';
+  $('meBar').innerHTML = loggedIn ? `<span class="me-pill">${esc(S.me.name)}${badgeIcons(S.me.badges)} · <b>${S.me.points} pts</b>${S.me.rewardPoints?` <span title="Suggestion reward points">🎁 ${S.me.rewardPoints}</span>`:''}</span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
   const note = $('inviteNote');
@@ -484,7 +501,7 @@ function renderSolo(){
       :`— ${S.me.doneCount} crossed off · ${11-S.me.doneCount} more to join (more than 10 in total)`}</p>`;
   $('scorePanel').classList.add('score-card');
   $('scorePanel').innerHTML=`<div class="score">${S.me.points}</div><div class="tier">${esc(S.me.tier)}${badgeIcons(S.me.badges)}</div>
-    <p>${standing()}<br><span class="hint">In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked. Solo picks count automatically in your rooms (75% comp until believed).</span></p>
+    <p>${standing()}<br><span class="hint">${S.me.rewardPoints?`🎁 Includes ${S.me.rewardPoints} suggestion reward pts (${S.me.experiencePoints??(S.me.points-S.me.rewardPoints)} from experiences). `:''}In your selected interests: ${myPts} of ${maxPts} pts · ${S.me.doneCount} experiences ticked. Solo picks count automatically in your rooms (75% comp until believed).</span></p>
     ${badgeProgress}`;
   // Sticky toolbar: search + show filter + category chips (one category at
   // a time, with progress), so the checklist is never one giant scroll.
@@ -953,8 +970,10 @@ window.claim=roomId=>{
 };
 function renderSubmit(){
   $('subCategory').innerHTML=S.categories.map(c=>`<option>${esc(c)}</option>`).join('');
+  const rewards=S.suggestionRewards||{approved:10,promoted:25};
   $('mySubs').innerHTML=S.mySubmissions.length?'<h4>Your suggestions</h4>'+S.mySubmissions.map(s=>
-    `<p>${esc(s.title)} <span class="badge">${esc(s.status)}</span></p>`).join(''):'';
+    `<p>${esc(s.title)} <span class="badge">${esc(s.status)}</span>${s.rewardGranted?` <span class="badge verified">🎁 +${s.rewardGranted} reward pts</span>`
+      :s.status==='pending'||s.status==='held'?` <span class="hint">approve = +${rewards.approved} · promote = +${rewards.promoted}</span>`:''}</p>`).join(''):'';
 }
 function renderOwner(){
   if(!S.reviewQueue){ $('ownerPanel').innerHTML=ownerKey?'<p class="hint">Key not accepted.</p>':''; return; }
@@ -973,16 +992,31 @@ function renderOwner(){
   ${access.map(p=>`<div class="exp"><h4>${esc(p.name)} <span class="badge">${p.roomCount} room${p.roomCount===1?'':'s'}</span></h4>
     <div class="meta">${p.rooms.length?p.rooms.map(r=>esc(r.name)+' ('+esc(r.code)+')'+(r.isOwner?' 👑 owner':'')).join(' · '):'No rooms — solo only'}</div></div>`).join('')||'<p class="hint">No players yet.</p>'}
   <h4>Review queue (${S.reviewQueue.length})</h4>
-  ${S.reviewQueue.map(s=>`<div class="exp"><h4>${esc(s.title)}</h4>
-    <div class="meta">${esc(s.category)} · ${esc(s.place||'')} · by ${esc(s.playerName)} · ${esc(s.status)}</div>
-    <button class="small" onclick="review('${s.id}','approve')">Approve (profile/rooms)</button>
-    <button class="small primary" onclick="review('${s.id}','promote')">Promote to catalog</button>
-    <button class="small" onclick="review('${s.id}','reject')">Reject</button></div>`).join('')||'<p class="hint">Queue empty.</p>'}
+  <p class="hint">🎁 Rewards: approve grants the suggester +${(S.suggestionRewards||{}).approved??10} reward pts; promote grants +${(S.suggestionRewards||{}).promoted??25} in total (top-up only if already approved — never paid twice, never clawed back).</p>
+  ${S.reviewQueue.map(s=>{ const granted=s.rewardGranted||0;
+    const approveLabel=granted>=((S.suggestionRewards||{}).approved??10)?'Approve (reward already paid)':`Approve (+${(S.suggestionRewards||{}).approved??10} reward pts)`;
+    const promoteTopUp=Math.max(0,((S.suggestionRewards||{}).promoted??25)-granted);
+    return `<div class="exp"><h4>${esc(s.title)}</h4>
+    <div class="meta">${esc(s.category)} · ${esc(s.place||'')} · by ${esc(s.playerName)} · ${esc(s.status)}${granted?` · 🎁 +${granted} reward pts paid`:''}</div>
+    ${s.status!=='approved'?`<button class="small" onclick="review('${s.id}','approve')">${approveLabel}</button>`:''}
+    <button class="small primary" onclick="review('${s.id}','promote')">Promote to catalog${promoteTopUp?` (+${promoteTopUp} reward pts)`:' (reward already paid)'}</button>
+    <button class="small" onclick="review('${s.id}','reject')">Reject</button></div>`;}).join('')||'<p class="hint">Queue empty.</p>'}
+  <h4>💬 Feedback & reviews (${(S.feedbackSummary||{}).total??(S.feedback||[]).length})${(S.feedbackSummary||{}).unread?` <span class="badge pending">${S.feedbackSummary.unread} unread</span>`:''}</h4>
+  <p class="hint">Owner-only — players never see each other's feedback.${(S.feedbackSummary||{}).averageRating?` Average rating ★ ${S.feedbackSummary.averageRating} from ${S.feedbackSummary.ratedCount} review${S.feedbackSummary.ratedCount===1?'':'s'}.`:''}</p>
+  ${(S.feedbackSummary||{}).unread?`<button class="small" onclick="feedbackReadAll()">Mark all read ✓</button>`:''}
+  ${(S.feedback||[]).map(f=>`<div class="exp${f.read?'':' feedback-unread'}"><h4>${f.rating?'★'.repeat(f.rating)+'☆'.repeat(5-f.rating)+' ':''}${esc(f.name)}${f.read?'':' <span class="badge pending">new</span>'}${f.held?' <span class="badge challenged">screened wording</span>':''}</h4>
+    <div class="meta">${fmtDate(f.createdAt)}</div>
+    <p>${esc(f.text)}</p>
+    ${f.read?'':`<button class="small" onclick="feedbackRead('${f.id}')">Mark read ✓</button>`}
+    <button class="small danger" onclick="feedbackDelete('${f.id}')">🗑 Delete</button></div>`).join('')||'<p class="hint">No feedback yet.</p>'}
   <h4>Most common — retire candidates</h4>
   <table>${S.commonRanking.slice(0,25).map(e=>`<tr><td>${esc(e.title)}${e.retired?' (retired)':''}</td>
     <td>${e.doneBy} done</td><td><button class="small" onclick="retire('${e.id}',${!e.retired})">${e.retired?'Restore':'Retire'}</button></td></tr>`).join('')}</table>`;
 }
 window.review=(submissionId,action)=>act('/api/admin/review',{submissionId,action});
+window.feedbackRead=feedbackId=>act('/api/admin/feedback-read',{feedbackId});
+window.feedbackReadAll=()=>act('/api/admin/feedback-read',{all:true});
+window.feedbackDelete=feedbackId=>{ if(confirm('Delete this feedback permanently?')) act('/api/admin/feedback-delete',{feedbackId}); };
 window.retire=(expId,retire)=>act('/api/admin/retire',{expId,retire});
 (async () => {
   try{

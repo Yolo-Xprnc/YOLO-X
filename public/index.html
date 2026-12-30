@@ -27,7 +27,7 @@ try{
 #quick5Card{position:relative;width:min(94vw,520px);flex:none;max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 28px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 28px);overflow-y:auto}
 #toast{z-index:60}
 </style>
-<link rel="stylesheet" href="styles.css?v=20261230-namemeaning">
+<link rel="stylesheet" href="styles.css?v=20261230-rewards-feedback">
 </head><body>
 <section id="landing" class="landing" aria-labelledby="landingTitle">
   <div class="kaleidoscope" aria-hidden="true">
@@ -141,18 +141,27 @@ try{
     <div class="card">
       <h3>Suggest a unique experience</h3>
       <p class="hint">Every suggestion is reviewed before it appears anywhere. No sexual, offensive or anti-government content; suicide/self-harm, killing, sexual violence and guns/weapons are hard-blocked. The catalog stays curated to the top 100–150 rarest — only exceptional suggestions are promoted.</p>
+      <p class="hint">🎁 <b>Rewards:</b> approved suggestion = <b>+10 reward pts</b> · promoted to the catalog = <b>+25 pts in total</b>. Reward points count toward your total points.</p>
       <input id="subTitle" placeholder="I have… (e.g. milked a camel)">
       <select id="subCategory"></select>
       <input id="subPlace" placeholder="Where can people do it?">
       <button id="subBtn" class="primary">Suggest for review</button>
       <div id="mySubs"></div>
     </div>
+    <div class="card">
+      <h3>💬 Feedback &amp; reviews</h3>
+      <p class="hint">Help improve Yolo-X — what do you love, what's confusing, what should we build next? Feedback is <b>visible to the Yolo-X owner only</b>; other players never see it.</p>
+      <div id="feedbackStars" class="feedback-stars" role="radiogroup" aria-label="Your rating (optional)"></div>
+      <textarea id="feedbackText" rows="4" maxlength="1000" placeholder="Your feedback or review… (owner only)"></textarea>
+      <button id="feedbackBtn" class="primary">Send feedback</button>
+      <p class="hint">Stars optional · up to 5 feedback notes a day.</p>
+    </div>
   </section>
 
   <section id="tab-owner" class="tab hidden">
     <div class="card">
       <h3>Owner curation</h3>
-      <p class="hint">Enter the OWNER_KEY you set when deploying. Review suggestions, promote exceptional ones, retire experiences that became too common.</p>
+      <p class="hint">Enter the OWNER_KEY you set when deploying. Review suggestions (approve = +10 reward pts to the suggester, promote = +25 in total), read player feedback (owner only), promote exceptional ones, retire experiences that became too common.</p>
       <input id="ownerKey" placeholder="Owner key" type="password">
       <button id="ownerBtn" class="primary">Unlock curation</button>
       <div id="ownerPanel"></div>
@@ -171,5 +180,5 @@ try{
   <div id="quick5Card" class="quick5-card"></div>
 </section>
 <div id="toast"></div>
-<script src="app.js?v=20261230-namemeaning"></script>
+<script src="app.js?v=20261230-rewards-feedback"></script>
 </body></html>
