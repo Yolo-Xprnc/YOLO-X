@@ -201,14 +201,19 @@ No Muse account, no app install.
   animation is disabled under `prefers-reduced-motion`; text colours clear
   4.5:1 contrast on the plum cards and filled sunset buttons take dark text.
 - **How-to hints + booking links:** every catalog experience carries a
-  "💡 How to tick it" hint (season, book-ahead, fitness/permit and practical
-  tips) and an external booking/info link, shown in the Solo and room
-  checklists, Level Up, and the Dashboard rarest / least-ticked /
-  most-invited lists. Links are official operator/venue sites where a stable
-  one exists, otherwise clearly labelled "Search/book options" search links.
-  No affiliate codes; prices and availability are not guaranteed — always
-  confirm on the operator's site. Owner-promoted experiences without a hint
-  get a generic fallback hint and search link automatically.
+  specific "💡 How to tick it" hint — least-expensive route first (e.g.
+  community/building pool before a paid rooftop or beach club), then pricier
+  upgrades with ascending approximate budget bands, a concrete venue
+  example, season/timing, lead time, group size, what to book/bring,
+  safety/permit notes, what makes it count, and a photo-proof tip — plus an
+  external booking/info link, shown in the Solo and room checklists, Level
+  Up, and the Dashboard rarest / least-ticked / most-invited lists. Links
+  are official operator/venue sites where a stable one exists, otherwise
+  clearly labelled "Search/book options" search links. No affiliate codes;
+  budget bands are rough approximations, prices and availability are not
+  guaranteed — always confirm on the operator's site. Owner-promoted
+  experiences without a hint get a structured cheapest-first fallback hint
+  (where/when/who/proof) and search link automatically.
 - **Suggest a unique experience:** the **Suggest** tab lets players suggest a
   unique experience ("Suggest for review"). Suicide/self-harm, assisted
   murder, killing/homicide, rape/sexual violence, guns/weapons are

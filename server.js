@@ -755,7 +755,7 @@ function stateFor(me, owner) {
   for (const p of db.players) for (const id of Object.keys(p.done || {})) doneCounts[id] = (doneCounts[id] || 0) + 1;
   const catalog = activeCatalog().map(e => ({
     ...e,
-    hint: e.hint || `Start with ${e.place || 'a reputable local operator'} — book ahead in season, check age/health/permit rules, and keep a weather backup day.`,
+    hint: e.hint || `Start least expensive: check the free/community option near ${e.place || 'you'} first (community venue, public session or off-peak slot), then compare paid operators and book the cheapest reputable one 1–2 weeks ahead. Pick the season/time of day that suits it best, take 2–6 friends, check age/health/permit and dress rules before paying, and bring what the venue lists plus a backup day for weather. It counts when you do the real thing, not just watch — proof is a photo of you mid-experience with the venue or landmark in frame.`,
     link: e.link && e.link.url ? e.link : { label: 'Search/book options',
       url: 'https://www.google.com/search?q=' + encodeURIComponent(`${e.title} ${e.place || ''} booking tickets official`) },
     doneBy: doneCounts[e.id] || 0,
