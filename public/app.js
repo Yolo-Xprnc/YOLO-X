@@ -216,10 +216,11 @@ const rarityClass = pts => pts>=15?'rarity-legendary':pts>=12?'rarity-rare':pts>
 const ptsHtml = e => `<span class="pts ${rarityClass(e.points)}" title="${e.points} rarity points">+${e.points}</span>`;
 // Helpful hints + booking/info links for how to actually tick an experience.
 // Catalog entries carry hint + link {label,url}; promoted entries without
-// them get a generic fallback. External links open in a new tab; prices and
-// availability are never guaranteed.
+// them get a structured cheapest-first fallback (where/when/who/proof).
+// External links open in a new tab; prices and availability are never
+// guaranteed.
 function hintHtml(e){
-  const hint=e.hint||`Start with ${e.place||'a reputable local operator'} — book ahead in season, check age/health/permit rules, and keep a weather backup day.`;
+  const hint=e.hint||`Start least expensive: check the free/community option near ${e.place||'you'} first (community venue, public session or off-peak slot), then compare paid operators and book the cheapest reputable one 1–2 weeks ahead. Pick the season/time of day that suits it best, take 2–6 friends, check age/health/permit and dress rules before paying, and bring what the venue lists plus a backup day for weather. It counts when you do the real thing, not just watch — proof is a photo of you mid-experience with the venue or landmark in frame.`;
   const link=e.link&&e.link.url?e.link:null;
   return `<details class="howto"><summary>💡 How to tick it</summary>
     <p>${esc(hint)}</p>
