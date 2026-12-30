@@ -68,6 +68,7 @@ try{
   <p class="tagline">Get together. Do the unforgettable.</p>
   <div id="userCount" class="user-count" aria-label="Unique Yolo-X players"></div>
   <div id="meBar"></div>
+  <button id="quick5Btn" class="about-btn quick5-btn hidden" type="button">⚡ Quick 5 — common → legendary</button>
   <button id="aboutBtn" class="about-btn" type="button">✨ About Yolo-X</button>
 </header>
 
@@ -82,7 +83,7 @@ try{
 </section>
 
 <nav id="tabs" class="hidden">
-  <button data-tab="together" class="active">👥 Together</button>
+  <button data-tab="together" class="active">👥 Together <span id="togetherBadge" class="tab-badge hidden" aria-label="Unread activity"></span></button>
   <button data-tab="dashboard">📊 Dashboard</button>
   <button data-tab="solo">✨ Solo</button>
   <button data-tab="levelup">🚀 Level Up</button>
@@ -154,6 +155,9 @@ try{
   </footer>
 </main>
 </div>
+<section id="quick5" class="quick5 hidden" role="dialog" aria-modal="true" aria-labelledby="quick5Title">
+  <div id="quick5Card" class="quick5-card"></div>
+</section>
 <div id="toast"></div>
 <script src="app.js"></script>
 </body></html>

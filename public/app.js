@@ -59,6 +59,7 @@ function enterApp(){
   window.scrollTo(0,0);
   const target = (S&&S.me) ? document.querySelector('#tabs button.active') : $('authName');
   if(target&&target.focus) target.focus({preventScroll:true});
+  maybeStartQuick5(); // unseen zero-tick user entering from landing/About
 }
 function showAbout(){
   showingLanding=true;
@@ -69,6 +70,7 @@ function showAbout(){
 $('enterBtn').onclick=enterApp;
 $('aboutBtn').onclick=showAbout;
 $('aboutFooterBtn').onclick=showAbout;
+$('quick5Btn').onclick=()=>startQuick5();
 applyLanding();
 async function api(path, body){
   const r = await fetch(path,{method: body?'POST':'GET',headers:{'Content-Type':'application/json',
@@ -87,8 +89,9 @@ $('authBtn').onclick = async () => {
     localStorage.setItem('yolox-token', r.token);
     hasEntered=true; showingLanding=false; storageSet(ENTERED_KEY,'1'); applyLanding();
     await refresh();
-    if(pendingRoomCode) await joinPendingRoom(); // invited: straight into the room
+    if(pendingRoomCode) await joinPendingRoom(); // invited: straight into the room first
     else toast('Welcome to Yolo-X, '+r.me.name+'!');
+    maybeStartQuick5(); // punchy first step, after any room join
   }catch(e){ toast(e.message); }
 };
 function showTab(name){
@@ -212,6 +215,133 @@ function standing(){
   const pct = Math.max(1, Math.round(100*(better+1)/S.playerCount));
   return `Top ${pct}% of ${S.playerCount} players worldwide on Yolo-X`;
 }
+
+// ⚡ Quick 5 — punchy first step (first family feedback: show 5 experiences
+// from common to rare to keep a new user interested). One card at a time,
+// common -> legendary, Done it / Not yet, instant points, score reveal.
+// Preferred five span five categories and the full rarity range; any already
+// ticked (or retired/missing) is swapped for the nearest unticked experience
+// in the same rarity band, so replaying always shows fresh picks.
+const QUICK5_PICKS=[
+  {id:'hosted-a-games-night', icon:'🎲', label:'Common', hook:'Start easy — most people have done this one.'},
+  {id:'desert-safari-with-bedouin-camp-dinner', icon:'🏜️', label:'Uncommon', hook:'A Dubai classic — but not everyone has.'},
+  {id:'skydived-tandem-or-solo', icon:'🪂', label:'Rare', hook:'Now we are talking. Freefall rare.'},
+  {id:'ate-a-python-or-other-extreme-delicacy', icon:'🐍', label:'Very rare', hook:'Very few plates look like this.'},
+  {id:'visited-antarctica', icon:'🐧', label:'Legendary', hook:'The end of the Earth. Almost nobody.'},
+];
+const QUICK5_BANDS=[[0,6],[7,10],[11,13],[14,16],[17,99]]; // points per step
+let quick5=null; // {items:[{exp,icon,label,hook}], index, gained, doneTitles, busy}
+const quick5SeenKey=()=>S&&S.me?'yolox-quick5-seen:'+S.me.id:null;
+function quick5Items(){
+  if(!S||!S.me) return [];
+  const used=new Set(), usedCats=new Set(), items=[];
+  QUICK5_PICKS.forEach((pick,i)=>{
+    let exp=S.catalog.find(e=>e.id===pick.id&&!isDone(e)&&!used.has(e.id));
+    if(!exp){ // nearest unticked in this rarity band, new category preferred
+      const [lo,hi]=QUICK5_BANDS[i];
+      exp=S.catalog.filter(e=>!isDone(e)&&!used.has(e.id)&&e.points>=lo&&e.points<=hi)
+        .sort((a,b)=>(usedCats.has(a.category)-usedCats.has(b.category))
+          ||Math.abs(a.points-(lo+hi)/2)-Math.abs(b.points-(lo+hi)/2)
+          ||b.seedPct-a.seedPct)[0];
+    }
+    if(exp){ used.add(exp.id); usedCats.add(exp.category);
+      items.push({exp,icon:pick.icon,label:pick.label,hook:pick.hook}); }
+  });
+  // Keep the escalating common -> rare order even after swaps.
+  return items.sort((a,b)=>a.exp.points-b.exp.points||b.exp.seedPct-a.exp.seedPct);
+}
+function maybeStartQuick5(){
+  // New users (nothing ticked yet) get it once, after sign-in and after any
+  // invite-link room join — it never blocks joining. Skip/exit always shown.
+  if(!S||!S.me||quick5||showingLanding) return;
+  if(S.me.doneCount>0) return;
+  if(storageGet(quick5SeenKey())==='1') return;
+  startQuick5();
+}
+window.startQuick5=()=>{
+  if(!S||!S.me) return toast('Sign in first (name + PIN), then take the Quick 5.');
+  const items=quick5Items();
+  if(!items.length) return toast('You have ticked everything in the Quick 5 range — legendary. 🎉');
+  quick5={items,index:0,gained:0,doneTitles:[],busy:false};
+  renderQuick5();
+};
+function closeQuick5(){
+  const key=quick5SeenKey(); if(key) storageSet(key,'1');
+  quick5=null;
+  $('quick5').classList.add('hidden');
+  document.body.classList.remove('quick5-open');
+}
+window.skipQuick5=()=>{ closeQuick5(); toast('No problem — replay any time with ⚡ Quick 5 up top.'); };
+function quick5Dots(){
+  return `<div class="quick5-dots" aria-label="Step ${Math.min(quick5.index+1,quick5.items.length)} of ${quick5.items.length}">${
+    quick5.items.map((_,i)=>`<span class="${i<quick5.index?'done':i===quick5.index?'now':''}"></span>`).join('')}</div>`;
+}
+function renderQuick5(){
+  if(!quick5) return;
+  const box=$('quick5'); box.classList.remove('hidden');
+  document.body.classList.add('quick5-open');
+  if(quick5.index>=quick5.items.length){ // score reveal
+    const total=S.me.points, gained=quick5.gained;
+    $('quick5Card').innerHTML=`
+      <button class="quick5-exit" onclick="skipQuick5()" aria-label="Close Quick 5">✕</button>
+      ${quick5Dots()}
+      <div class="quick5-icon" aria-hidden="true">🎉</div>
+      <p class="quick5-rarity">Quick 5 complete</p>
+      <h2 id="quick5Title" class="quick5-reveal">You scored ${total} pts</h2>
+      <p class="quick5-hook">${gained?`+${gained} from the Quick 5 — rarer than you thought?`:'Nothing ticked yet — your first rare one is waiting.'}
+      ${quick5.doneTitles.length?`<br>Ticked: ${quick5.doneTitles.map(esc).join(' · ')}`:''}
+      <br><span class="hint">${esc(S.me.tier)} · ${S.me.doneCount} experiences ticked. Solo picks count automatically in your rooms (75% comp until friends believe them).</span></p>
+      <div class="quick5-ctas">
+        <button class="primary" onclick="quick5Go('together')">👥 Rooms & leaderboard</button>
+        <button onclick="quick5Go('solo')">✨ See the full checklist</button>
+        <button onclick="quick5Go('levelup')">🚀 Level Up — what next?</button>
+      </div>`;
+    return;
+  }
+  const {exp:e,icon,label,hook}=quick5.items[quick5.index];
+  $('quick5Card').innerHTML=`
+    <button class="quick5-exit" onclick="skipQuick5()" aria-label="Skip Quick 5">✕ Skip</button>
+    ${quick5Dots()}
+    <p class="quick5-step">${quick5.index+1} / ${quick5.items.length} · common → legendary</p>
+    <div class="quick5-icon" style="${catVars(e.category)}" aria-hidden="true">${icon}</div>
+    <p class="quick5-rarity">${esc(label)} · ${ptsHtml(e)}</p>
+    <h2 id="quick5Title" class="quick5-title">${esc(e.title)}</h2>
+    <p class="quick5-hook">${esc(hook)}<br>
+      <span class="meta">${catPill(e.category)} ${esc(e.place)} · ${e.pctDone}% have done this${e.pctIsEstimate?' (early estimate)':''}</span></p>
+    <div class="quick5-actions">
+      <button class="primary quick5-done" ${quick5.busy?'disabled':''} onclick="quick5Answer(true)">Done it ✓</button>
+      <button class="quick5-notyet" ${quick5.busy?'disabled':''} onclick="quick5Answer(false)">Not yet →</button>
+    </div>
+    <p class="hint quick5-swipe">Tap, or swipe right = done it · left = not yet. Points land instantly.</p>`;
+  const doneBtn=document.querySelector('.quick5-done');
+  if(doneBtn&&doneBtn.focus) doneBtn.focus({preventScroll:true});
+}
+window.quick5Answer=async done=>{
+  if(!quick5||quick5.busy) return;
+  const item=quick5.items[quick5.index]; if(!item) return;
+  if(done){
+    quick5.busy=true; renderQuick5();
+    const ok=await act('/api/toggle-done',{expId:item.exp.id,done:true});
+    quick5.busy=false;
+    if(!ok){ renderQuick5(); return; } // stay on this card; toast explains
+    quick5.gained+=item.exp.points;
+    quick5.doneTitles.push(item.exp.title);
+  }
+  quick5.index+=1;
+  renderQuick5();
+};
+window.quick5Go=tab=>{ closeQuick5(); showTab(tab); window.scrollTo(0,0); };
+// Swipe: right = Done it, left = Not yet (buttons remain the main control).
+(()=>{ let x0=null;
+  document.addEventListener('touchstart',ev=>{
+    x0=quick5&&ev.target.closest&&ev.target.closest('#quick5Card')&&!ev.target.closest('button')?ev.changedTouches[0].clientX:null;
+  },{passive:true});
+  document.addEventListener('touchend',ev=>{
+    if(x0===null||!quick5) return;
+    const dx=ev.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>70) quick5Answer(dx>0);
+  },{passive:true});
+})();
 function render(){
   const openKeep=[...document.querySelectorAll('details[data-keep][open]')].map(d=>d.dataset.keep);
   const scrollY=window.scrollY;
@@ -229,6 +359,13 @@ function render(){
   if(landingCount) landingCount.textContent = uniqueLabel;
   // Header/first page: name, badges and points only — no uniqueness tier
   // label here. Tier stays in the Solo score panel.
+  const q5btn=$('quick5Btn'); if(q5btn) q5btn.classList.toggle('hidden',!loggedIn);
+  // Unread activity badge on the Together tab.
+  const unread=(S.activity&&S.activity.unreadCount)||0;
+  const tBadge=$('togetherBadge');
+  if(tBadge){ tBadge.textContent=unread>99?'99+':String(unread);
+    tBadge.classList.toggle('hidden',!loggedIn||!unread);
+    tBadge.setAttribute('aria-label',unread+' unread activit'+(unread===1?'y':'ies')); }
   $('meBar').innerHTML = loggedIn ? `<span class="me-pill">${esc(S.me.name)}${badgeIcons(S.me.badges)} · <b>${S.me.points} pts</b></span>` : '';
   $('history').innerHTML = S.history.map(h=>`<div class="hist"><b>${esc(h.at)}</b> — ${esc(h.text)}</div>`).join('');
   $('catalogMeta').textContent = `Curated catalog: ${S.catalogCount} of max ${S.cap} rarest experiences · ${S.playerCount} players`;
@@ -432,6 +569,55 @@ function renderLevelUp(){
     <button class="small" onclick="toggleDone('${e.id}',true)">I did it ✓</button></div>`;
   $('levelup').innerHTML=`<h3>Quick wins</h3>${quick.map(item).join('')}<h3>Legendary quests</h3>${big.map(item).join('')}`;
 }
+
+// 🔔 Activity feed + alerts (Phase 1 retention): server-scoped events from
+// your rooms and about you, newest first, at the top of Together. Unread
+// items are highlighted; the Together tab carries the unread count badge.
+function activityWhen(at){
+  const mins=Math.max(0,Math.round((Date.now()-at)/60000));
+  if(mins<1) return 'just now';
+  if(mins<60) return mins+'m ago';
+  const hrs=Math.round(mins/60);
+  if(hrs<24) return hrs+'h ago';
+  const days=Math.round(hrs/24);
+  if(days<7) return days+'d ago';
+  return new Date(at).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+}
+const ACTIVITY_ICONS={claim_created:'🎯',claim_believed:'🎉',claim_challenged:'⚔️',
+  invite_sent:'💌',invite_accepted:'🤝',invite_completed:'🏆',room_joined:'👋',
+  overtake:'👑',badge_earned:'🏅',player_joined:'✨'};
+function activityHtml(){
+  const a=S.activity||{feed:[],unreadCount:0};
+  if(!a.feed.length) return `<div class="card activity-card"><h3>🔔 Activity</h3>
+    <p class="hint">Nothing yet — when friends claim experiences, believe yours, invite you or overtake you, it will land here.</p></div>`;
+  return `<div class="card activity-card"><h3>🔔 Activity ${a.unreadCount?`<span class="badge pending">${a.unreadCount} new</span>`:''}</h3>
+    ${a.feed.slice(0,20).map(e=>`<div class="activity-item${e.unread?' unread':''}">
+      <span class="activity-icon" aria-hidden="true">${ACTIVITY_ICONS[e.type]||'🔔'}</span>
+      <span class="activity-body"><span class="activity-text">${esc(e.text)}</span>
+      <span class="meta">${activityWhen(e.at)}${e.roomName?' · '+esc(e.roomName):''}${e.unread?' · new':''}</span></span>
+      ${e.roomId&&S.myRooms.some(r=>r.id===e.roomId)
+        ?`<button class="small activity-open" onclick="openActivity('${e.roomId}','${esc(e.type)}')">Open</button>`:''}
+    </div>`).join('')}
+    ${a.unreadCount?'<button class="small primary" onclick="markActivitySeen()">Mark all read ✓</button>':''}
+  </div>`;
+}
+window.markActivitySeen=()=>act('/api/activity/seen',{});
+window.openActivity=async(roomId,type)=>{
+  // Jump to the room (opening claims & proof for claim/verdict alerts),
+  // and clear the unread badge since the feed has been seen.
+  showTab('together');
+  const el=$('room-'+roomId);
+  if(el){
+    if(['claim_created','claim_believed','claim_challenged'].includes(type)){
+      const claims=el.querySelector('details[data-keep^="claims-"]');
+      if(claims) claims.open=true;
+    }
+    el.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  if(S.activity&&S.activity.unreadCount) await act('/api/activity/seen',{});
+  const el2=$('room-'+roomId);
+  if(el2) el2.scrollIntoView({behavior:'smooth',block:'start'});
+};
 function renderTogether(){
   const pending=[], plans=[], moments=[];
   for(const r of S.myRooms) for(const i of r.invites){
@@ -439,7 +625,7 @@ function renderTogether(){
     if(i.status==='accepted') plans.push({r,i});
     if(i.status==='completed') moments.push({r,i});
   }
-  $('togetherHome').innerHTML = `
+  $('togetherHome').innerHTML = activityHtml() + `
     ${pending.length?`<div class="card"><h3>Invites waiting on you</h3>${pending.map(({r,i})=>
       `<p><b>${esc(i.fromName)}</b> invites you: ${esc(i.title)} <span class="hint">(${esc(r.name)})</span><br>
       <button class="small primary" onclick="inviteRespond('${r.id}','${i.id}','accept')">I'm in!</button>
@@ -779,6 +965,7 @@ window.retire=(expId,retire)=>act('/api/admin/retire',{expId,retire});
   try{
     await refresh();
     if(pendingRoomCode && S.me) await joinPendingRoom(); // signed in: straight in
+    maybeStartQuick5(); // new/zero-tick users: punchy first step (once)
     // Signed out: render() shows the invite note; join happens after sign-in.
   }catch(e){ toast(e.message); }
 })();
