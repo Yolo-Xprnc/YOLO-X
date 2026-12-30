@@ -535,3 +535,10 @@ textarea{font-family:inherit;resize:vertical;min-height:96px}
   background:none;border:none;box-shadow:none;color:var(--faint);cursor:pointer}
 .feedback-stars .star-btn.on{color:var(--gold);filter:drop-shadow(0 2px 8px rgba(255,209,102,.6))}
 .exp.feedback-unread{border-color:var(--gold);box-shadow:0 0 0 1px rgba(255,209,102,.45),var(--shadow)}
+
+/* Like-minded matching + open-to-invites */
+.open-toggle{display:flex;gap:10px;align-items:center;font-size:1.05rem;margin:10px 0;cursor:pointer}
+.open-toggle input{width:22px;height:22px;flex:none}
+.open-exp-list{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:6px 0}
+.open-exp{display:flex;gap:8px;align-items:center;padding:6px 4px;border-radius:8px;cursor:pointer}
+.open-exp input{width:18px;height:18px;flex:none}

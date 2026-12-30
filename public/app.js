@@ -526,7 +526,41 @@ function renderSolo(){
     </details></div>`;
   $('deck').innerHTML=soloDeckHtml();
   updateSoloCount();
+  renderOpenInvites();
 }
+// 🤝 Open to invites from like-minded people (Chips, 2026-12-30): opt-in in
+// Solo, pick categories and/or specific experiences you want to do. Only
+// opted-in people are discoverable, only by other opted-in people, and only
+// shared interests are shown. Opt out any time to disappear.
+let openDraft=null; // {open,categories:Set,expIds:Set} while editing
+function renderOpenInvites(){
+  const box=$('openInvites'); if(!box||!S.me) return;
+  const prefs=S.me.openToInvites||{open:false,categories:[],expIds:[]};
+  if(!openDraft) openDraft={open:!!prefs.open,categories:new Set(prefs.categories||[]),expIds:new Set(prefs.expIds||[])};
+  const notDone=S.catalog.filter(e=>!isDone(e));
+  box.innerHTML=`<div class="card open-invites-card">
+    <h3>🤝 Open to invites from like-minded people</h3>
+    <p class="hint">Say what you want to do, and people who want the same — even if you are not in a room together — can invite you to do it together. Only people who also opt in can see you, and only your shared interests are shown. No room names or codes. Turn it off any time to disappear.</p>
+    <label class="open-toggle"><input type="checkbox" id="openToggle" ${openDraft.open?'checked':''} onchange="openDraft.open=this.checked">
+      <b>I'm open to invites</b></label>
+    <p class="hint">Categories you are interested in:</p>
+    <div>${S.categories.map(c=>`<button type="button" class="chip cat-chip ${openDraft.categories.has(c)?'on':''}" style="${catVars(c)}" onclick="toggleOpenCat(decodeURIComponent('${encodeURIComponent(c)}'))">${catLabel(c)}</button>`).join('')}</div>
+    <details class="howto" data-keep="open-exps"><summary>🎯 Specific experiences I want to do (${openDraft.expIds.size} picked)</summary>
+      <div class="open-exp-list">${notDone.map(e=>`<label class="open-exp"><input type="checkbox" ${openDraft.expIds.has(e.id)?'checked':''} onchange="toggleOpenExp('${e.id}',this.checked)"> ${esc(e.title)} ${ptsHtml(e)} <span class="meta">${esc(e.category)}</span></label>`).join('')}</div>
+    </details>
+    <button class="primary" onclick="saveOpenInvites()">Save — ${openDraft.open?'make me discoverable':'stay hidden'}</button>
+    ${prefs.open?'<p class="hint">✅ You are discoverable. Matches are in the Together tab under “Like-minded people”.</p>':''}
+  </div>`;
+}
+window.toggleOpenCat=c=>{ openDraft.categories.has(c)?openDraft.categories.delete(c):openDraft.categories.add(c); renderOpenInvites(); };
+window.toggleOpenExp=(id,on)=>{ on?openDraft.expIds.add(id):openDraft.expIds.delete(id);
+  const sum=document.querySelector('details[data-keep="open-exps"] summary');
+  if(sum) sum.textContent=`🎯 Specific experiences I want to do (${openDraft.expIds.size} picked)`; };
+window.saveOpenInvites=async()=>{
+  const ok=await act('/api/open-to-invites',{open:!!($('openToggle')&&$('openToggle').checked),
+    categories:[...openDraft.categories],expIds:[...openDraft.expIds]});
+  if(ok) openDraft=null; // re-seed from saved prefs on next render
+};
 function updateSoloCount(){ const el=$('soloCount'); if(el) el.textContent=soloVisible().length+' shown'; }
 window.setSoloCat=c=>{ soloCat=c; renderSolo(); };
 window.setSoloShow=v=>{ soloShow=v; renderSolo(); };
@@ -570,14 +604,14 @@ function renderDashboard(){
   </div>
   ${d.earlyDays?'<p class="hint">Early days — with few players, counts move fast. Percentages below are real Yolo-X players; “seed estimate” is the catalog’s starting guess at how rare each experience is in the wider world.</p>':''}
   <section class="card dash-card accent-gold"><h3>🏅 Badge holders</h3>
-    <p class="hint">${BADGE_LEGEND}</p>
+    <p class="hint">${BADGE_LEGEND}<br>🔒 Names are shown only for you and people you share (or shared) a room with — everyone else appears as “A player”.</p>
     ${(()=>{ const holders=S.players.filter(p=>(p.badges||[]).length);
       return holders.length?holders.map((p,i)=>`<div class="dash-row">
         <span class="dash-rank rank-${i+1}">${['🥇','🥈','🥉'][i]||i+1}</span>
         <span class="dash-body"><span class="dash-title">${esc(p.name)}${badgeIcons(p.badges)}${p.id===S.me.id?' <span class="badge verified">You ✓</span>':''}</span>
         <span class="meta">${p.badges.map(b=>esc(b.icon)+' '+esc(b.label)).join(' · ')} · ${p.doneCount} crossed off · ${p.categoriesCovered}/${p.categoriesTotal} categories</span></span>
         <span class="dash-count">${p.points}</span></div>`).join('')
-      :'<p class="hint">No badge holders yet — cross off at least 1 from each category, or more than 10 in total, and your name lands here.</p>'; })()}
+      :'<p class="hint">No badge holders yet — cross off at least 1 from each category, or more than 10 in total, and you land here.</p>'; })()}
   </section>
   <section class="card dash-card accent-fire"><h3>🔥 Most common — ticked by most players</h3>
     ${d.mostCommon.length?d.mostCommon.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),commonMax,e.doneBy)).join('')
@@ -598,7 +632,7 @@ function renderDashboard(){
     <p class="hint">Fewest players have done these so far — tick one and you are officially rare here.</p>
     ${d.leastTicked.map((e,i)=>row(e,i,`${e.doneBy}`,tickMeta(e),Math.max(1,commonMax),e.doneBy,true)).join('')}
   </section>
-  <p class="hint">How this counts: each player counts once per experience (solo tick, room claim, or completed shared plan). Invites count every invite created, in any room. Retired experiences are excluded${d.retiredExcluded?` (${d.retiredExcluded} retired right now)`:''}. Only totals are shown — never who ticked or invited what.</p>`;
+  <p class="hint">How this counts: each player counts once per experience (solo tick, room claim, or completed shared plan). Invites count every invite created, in rooms or like-minded matching. Retired experiences are excluded${d.retiredExcluded?` (${d.retiredExcluded} retired right now)`:''}. Only totals are shown — never who ticked or invited what.</p>`;
 }
 function renderLevelUp(){
   const notDone=S.catalog.filter(e=>!(S.me.done||{})[e.id]).sort((a,b)=>b.points-a.points);
@@ -659,6 +693,55 @@ window.openActivity=async(roomId,type)=>{
   const el2=$('room-'+roomId);
   if(el2) el2.scrollIntoView({behavior:'smooth',block:'start'});
 };
+function likeMindedHtml(){
+  const prefs=S.me.openToInvites||{open:false};
+  if(!prefs.open) return `<div class="card"><h3>🤝 Like-minded people</h3>
+    <p class="hint">Want to meet people who want to do the same experiences — even outside your rooms? Turn on <b>“Open to invites”</b> in the Solo tab and pick your interests. Only opted-in people can see each other, and only shared interests are shown.</p>
+    <button class="small primary" onclick="showTab('solo')">Set my interests in Solo →</button></div>`;
+  const people=S.likeMinded||[];
+  return `<div class="card"><h3>🤝 Like-minded people</h3>
+    <p class="hint">Opted-in people who share your interests. Invite them to do a shared-interest experience together — no shared room needed.</p>
+    ${people.length?people.map(person=>`<div class="exp">
+      <h4>${esc(person.name)}${badgeIcons(person.badges)} <span class="badge">${person.points} pts</span>${person.sharedRoom?' <span class="badge verified">in a room with you</span>':''}</h4>
+      <div class="meta">${person.sharedCategories.length?'Shared categories: '+person.sharedCategories.map(esc).join(' · '):''}
+      ${person.sharedExperiences.length?'<br>Both want: '+person.sharedExperiences.map(e=>esc(e.title)).join(' · '):''}</div>
+      ${person.inviteable.length?`<select id="lmExp-${person.id}" aria-label="Experience to invite ${esc(person.name)} to">
+        ${person.inviteable.map(e=>`<option value="${e.id}">${esc(e.title)} (+${e.points})</option>`).join('')}</select>
+        <button class="small primary" onclick="likeMindedInvite('${person.id}')">💌 Invite ${esc(person.name)}</button>`
+      :'<p class="hint">No shared experience left that neither of you has ticked.</p>'}
+      <button class="small" onclick="blockPerson('${person.id}',decodeURIComponent('${encodeURIComponent(person.name)}'))">Block</button>
+    </div>`).join('')
+    :'<p class="hint">No matches yet — add more categories or specific experiences in Solo, and check back as more people opt in.</p>'}
+  </div>`;
+}
+window.likeMindedInvite=personId=>{
+  const sel=$('lmExp-'+personId);
+  act('/api/like-minded/invite',{toId:personId,expId:sel?sel.value:''});
+};
+window.blockPerson=(personId,name)=>{
+  if(!confirm(`Block ${name}? They will no longer see you in like-minded matching, pending invites between you are cancelled, and they cannot invite you.`)) return;
+  act('/api/like-minded/block',{playerId:personId});
+};
+window.directInviteRespond=(inviteId,action)=>act('/api/direct-invites/respond',{inviteId,action});
+function directInvitesHtml(){
+  const invs=S.directInvites||[];
+  const waiting=invs.filter(i=>i.status==='pending'&&i.toId===S.me.id);
+  const sent=invs.filter(i=>i.status==='pending'&&i.fromId===S.me.id);
+  const plans=invs.filter(i=>i.status==='accepted');
+  const done=invs.filter(i=>i.status==='completed');
+  if(!waiting.length&&!sent.length&&!plans.length&&!done.length) return '';
+  return `${waiting.length?`<div class="card"><h3>💌 Like-minded invites waiting on you</h3>${waiting.map(i=>
+    `<p><b>${esc(i.fromName)}</b> invites you: ${esc(i.title)}<br>
+     <button class="small primary" onclick="directInviteRespond('${i.id}','accept')">I'm in!</button>
+     <button class="small" onclick="directInviteRespond('${i.id}','decline')">Can't make it</button></p>`).join('')}</div>`:''}
+  ${sent.length?`<div class="card"><h3>💌 Invites you sent</h3>${sent.map(i=>
+    `<p>Waiting on <b>${esc(i.toName)}</b>: ${esc(i.title)}</p>`).join('')}</div>`:''}
+  ${plans.length?`<div class="card"><h3>🎉 Like-minded shared plans</h3>${plans.map(i=>
+    `<p><b>${esc(i.title)}</b> with ${esc(i.fromId===S.me.id?i.toName:i.fromName)}<br>
+     <button class="small primary" onclick="directInviteRespond('${i.id}','complete')">We did it!</button></p>`).join('')}</div>`:''}
+  ${done.length?`<div class="card"><h3>🏆 Done together (like-minded)</h3>${done.map(i=>
+    `<p>🏆 ${esc(i.title)} — ${esc(i.fromName)} & ${esc(i.toName)}</p>`).join('')}</div>`:''}`;
+}
 function renderTogether(){
   const pending=[], plans=[], moments=[];
   for(const r of S.myRooms) for(const i of r.invites){
@@ -666,7 +749,7 @@ function renderTogether(){
     if(i.status==='accepted') plans.push({r,i});
     if(i.status==='completed') moments.push({r,i});
   }
-  $('togetherHome').innerHTML = activityHtml() + `
+  $('togetherHome').innerHTML = activityHtml() + directInvitesHtml() + likeMindedHtml() + `
     ${pending.length?`<div class="card"><h3>Invites waiting on you</h3>${pending.map(({r,i})=>
       `<p><b>${esc(i.fromName)}</b> invites you: ${esc(i.title)} <span class="hint">(${esc(r.name)})</span><br>
       <button class="small primary" onclick="inviteRespond('${r.id}','${i.id}','accept')">I'm in!</button>
