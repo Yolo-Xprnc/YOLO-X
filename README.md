@@ -2,6 +2,8 @@
 
 **Get together. Do the unforgettable.**
 
+**YOLO** — You Only Live Once. **X** — eXperience extraordinary, together.
+
 Tick off the rarest life experiences, see how many others have done each one, get a
 uniqueness rating, and — the soul of it — invite friends to do more of them together,
 with photo proof and a leaderboard.
@@ -15,8 +17,12 @@ No Muse account, no app install.
   kaleidoscope of unique experiences — mirrored, gently rotating
   CSS-gradient discs with orbiting experience chips (inside a volcano,
   touched an iceberg, skydived over the Palm, Antarctica, Burning Man and
-  more; pure CSS/emoji, no external images) — above the About blurb
-  ("Yolo-X is where friends turn 'we should do that someday' into done…"),
+  more; pure CSS/emoji, no external images). Right under the Yolo-X
+  wordmark, first-time visitors see what the name means — **YOLO** — You
+  Only Live Once · **X** — eXperience extraordinary — above the tagline
+  and the About blurb
+  ("Yolo-X is where friends turn 'we should do that someday' into done…",
+  closing "Extraordinary, together."),
   the 👥 unique-players count, and a big **Enter Yolo-X →** button. Entry
   is remembered on that phone/browser (`localStorage`), so returning
   visitors go straight into the app; **✨ About Yolo-X** buttons in the
