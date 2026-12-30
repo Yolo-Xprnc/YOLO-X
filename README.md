@@ -216,8 +216,26 @@ No Muse account, no app install.
   Sexual/offensive/anti-government wording is held for owner review.
   Nothing user-suggested appears publicly before review; approved items live
   in the suggester's profile/rooms, only exceptional ones are promoted into
-  the catalog.
-- **Owner curation:** review queue (approve / promote / reject), most-common ranking
+  the catalog. **🎁 Suggestion rewards:** an approved suggestion earns the
+  suggester **+10 reward points**; promotion into the catalog earns **+25
+  in total** (a +15 top-up if it was approved first). Reward points count
+  toward total points/tier and the leaderboard total, not room competition
+  points, and are shown as 🎁 in the header/Solo breakdown. Payment is
+  tracked per suggestion, so reject/re-approve and double-promote never pay
+  twice, and rewards are never clawed back. The suggester gets an activity
+  alert ("Your suggestion was approved 🎉 +10 reward pts"). Suggestions
+  approved/promoted before rewards existed are paid once automatically on
+  first load after this update.
+- **💬 Feedback & reviews:** under Suggest, signed-in players can send
+  general feedback (optional 1–5 stars + text, max 1000 characters, up to
+  5 a day; hard-blocked wording is rejected, screened wording is stored
+  flagged). Feedback is **visible to the owner only** in the Owner tab
+  (newest first, unread highlighting, average rating, mark read / delete) —
+  it never appears in regular players' state, so nobody sees anyone else's
+  feedback.
+- **Owner curation:** review queue (approve / promote / reject, with the
+  reward each action grants shown on the button; approved items stay queued
+  so they can be promoted later), owner-only feedback list, most-common ranking
   to retire too-common experiences (earned points kept, restorable), and a
   **History of evolution** timeline at the bottom of the app. The Owner tab
   (unlocked with `OWNER_KEY`, enforced on the server) also shows **🏠 All

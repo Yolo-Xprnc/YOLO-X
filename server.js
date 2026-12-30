@@ -12,6 +12,15 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const CATALOG = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'catalog.json'), 'utf8'));
 const CAP = 150;
+// Suggestion rewards (Chips, 2026-12-30): approved suggestion = +10 reward
+// points; promoted into the catalog = +25 in total (a +15 top-up if it was
+// approved first). Reward points count toward total points/tier/leaderboard
+// total, not room competition points. Tracked per submission
+// (rewardGranted) so re-approving/re-promoting never pays twice.
+const REWARD_APPROVED = 10;
+const REWARD_PROMOTED = 25;
+const FEEDBACK_CAP = 500; // latest feedback entries kept
+const FEEDBACK_MAX_PER_DAY = 5; // per signed-in player, rolling 24h
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const DB_KEY = process.env.YOLOX_DB_KEY || 'yolo-x:db:v1';
@@ -39,7 +48,8 @@ function seed() {
   return {
     players: [], // {id,name,pinHash,token,done:{expId:true},createdAt}
     rooms: [],   // {id,code,name,ownerId,memberIds:[],claims:[],invites:[],createdAt}
-    submissions: [], // {id,playerId,title,category,place,status:pending|approved|rejected|promoted,createdAt}
+    submissions: [], // {id,playerId,title,category,place,status:pending|approved|rejected|promoted,rewardGranted,createdAt}
+    feedback: [], // {id,playerId,name,rating,text,held,read,createdAt} — owner-only
     activity: [], // retention feed events, capped (see ACTIVITY_CAP below)
     activitySeq: 0, // monotonic event sequence for reliable unread counts
     retired: {}, // expId -> true
@@ -61,20 +71,38 @@ function validDb(x) {
 // Migration-safe defaults for live databases created before the activity
 // feed existed: missing fields are filled in, nothing is discarded.
 function normalizeDb() {
-  if (!Array.isArray(db.activity)) db.activity = [];
-  if (!Number.isFinite(db.activitySeq))
+  let changed = false;
+  if (!Array.isArray(db.activity)) { db.activity = []; changed = true; }
+  if (!Number.isFinite(db.activitySeq)) {
     db.activitySeq = db.activity.reduce((m, e) => Math.max(m, +e.seq || 0), 0);
+    changed = true;
+  }
+  if (!Array.isArray(db.feedback)) { db.feedback = []; changed = true; }
   for (const p of db.players) {
-    if (!Number.isFinite(p.lastSeenActivity)) p.lastSeenActivity = 0;
-    if (!Number.isFinite(p.lastSeenActivitySeq)) p.lastSeenActivitySeq = 0;
-    if (!p.done || typeof p.done !== 'object') p.done = {};
+    if (!Number.isFinite(p.lastSeenActivity)) { p.lastSeenActivity = 0; changed = true; }
+    if (!Number.isFinite(p.lastSeenActivitySeq)) { p.lastSeenActivitySeq = 0; changed = true; }
+    if (!Number.isFinite(p.rewardPoints)) { p.rewardPoints = 0; changed = true; }
+    if (!p.done || typeof p.done !== 'object') { p.done = {}; changed = true; }
   }
   for (const r of db.rooms) {
-    if (!Array.isArray(r.memberIds)) r.memberIds = [];
-    if (!Array.isArray(r.claims)) r.claims = [];
-    if (!Array.isArray(r.invites)) r.invites = [];
-    if (!Array.isArray(r.claimOptOuts)) r.claimOptOuts = [];
+    if (!Array.isArray(r.memberIds)) { r.memberIds = []; changed = true; }
+    if (!Array.isArray(r.claims)) { r.claims = []; changed = true; }
+    if (!Array.isArray(r.invites)) { r.invites = []; changed = true; }
+    if (!Array.isArray(r.claimOptOuts)) { r.claimOptOuts = []; changed = true; }
   }
+  // Suggestion rewards migration: submissions approved/promoted before
+  // rewards existed have no rewardGranted marker — grant them their reward
+  // once, now, so early suggesters are not left out. The marker makes this
+  // one-time; later loads see rewardGranted and never pay again.
+  for (const sub of db.submissions) {
+    if (Number.isFinite(sub.rewardGranted)) continue;
+    if (sub.status === 'approved' || sub.status === 'promoted') {
+      grantSuggestionReward(sub, sub.status === 'promoted' ? REWARD_PROMOTED : REWARD_APPROVED,
+        sub.status === 'promoted' ? 'promoted' : 'approved');
+    } else sub.rewardGranted = 0;
+    changed = true;
+  }
+  return changed;
 }
 // Stored form is an envelope {rev, savedAt, db}; a plain db object (older
 // local file) is accepted as revision 0 so existing local data migrates.
@@ -209,11 +237,11 @@ async function loadState() {
       }
     } else { db = seed(); rev = 0; }
     storageError = null; lastSavedRev = rev;
-    normalizeDb();
+    const migrated = normalizeDb();
     // Pick up solo ticks recorded before auto-pickup existed (and any other
     // drift) so existing players' comp points appear without re-claiming.
     const pickedUp = syncAllAutoClaims();
-    if (rev === 0 || pickedUp) await save(); // persist seed / migrated legacy file / pickup
+    if (rev === 0 || pickedUp || migrated) await save(); // persist seed / migrated legacy file / pickup
     storageReady = true;
     console.log('[storage] Local JSON file mode (no Upstash env vars). Fine for local dev; on Render free tier this file is wiped on redeploy — set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for durable data.');
     return;
@@ -226,9 +254,9 @@ async function loadState() {
     db = stored.db; rev = stored.rev;
   }
   storageError = null; lastSavedRev = rev;
-  normalizeDb();
+  const migrated = normalizeDb();
   const pickedUp = syncAllAutoClaims(); // solo ticks from before auto-pickup
-  if (rev === 0 || pickedUp) await save(); // first run / pickup: persist durably
+  if (rev === 0 || pickedUp || migrated) await save(); // first run / pickup / migration: persist durably
   storageReady = true;
   console.log(`[storage] Upstash Redis durable mode: loaded revision ${rev} (${db.players.length} players, ${db.rooms.length} rooms). Data survives redeploys/restarts.`);
 }
@@ -256,10 +284,33 @@ const hash = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const catalogAll = () => CATALOG.concat(db.promoted);
 const activeCatalog = () => catalogAll().filter(e => !db.retired[e.id]);
 const expById = id => catalogAll().find(e => e.id === id);
-function scoreOf(player) {
+function experiencePointsOf(player) {
   let pts = 0;
   for (const id of Object.keys(player.done || {})) { const e = expById(id); if (e) pts += e.points; }
   return pts;
+}
+const rewardPointsOf = player => Math.max(0, +player.rewardPoints || 0);
+// Total points = ticked experiences + suggestion reward points. Competition
+// points stay claim-based per room and never include rewards.
+function scoreOf(player) { return experiencePointsOf(player) + rewardPointsOf(player); }
+// Pay a suggestion reward up to `target` total for that submission
+// (approved 10, promoted 25). Idempotent: rewardGranted records what has
+// already been paid, so approve -> promote pays only the +15 top-up and
+// reject/re-approve or double-promote never pays twice. Rewards are never
+// clawed back. Returns points actually granted now.
+function grantSuggestionReward(submission, target, kind) {
+  const already = Math.max(0, +submission.rewardGranted || 0);
+  if (already >= target) { submission.rewardGranted = already; return 0; }
+  const delta = target - already;
+  submission.rewardGranted = target;
+  const suggester = db.players.find(x => x.id === submission.playerId);
+  if (suggester) {
+    suggester.rewardPoints = rewardPointsOf(suggester) + delta;
+    emitActivity({ type: 'suggestion_reward', actorId: null, targetId: suggester.id,
+      title: submission.title, points: delta, rewardKind: kind,
+      audienceIds: [suggester.id] });
+  }
+  return delta;
 }
 function tier(pts) {
   if (pts >= 220) return 'Living Legend'; if (pts >= 150) return 'Bucket List Boss';
@@ -387,6 +438,7 @@ function publicPlayer(p) {
   const pts = scoreOf(p);
   const { badges, doneCount, categoriesCovered, categoriesTotal } = badgesFor(p);
   return { id: p.id, name: p.name, points: pts, tier: tier(pts),
+    experiencePoints: experiencePointsOf(p), rewardPoints: rewardPointsOf(p),
     doneCount, badges, categoriesCovered, categoriesTotal };
 }
 function claimPoints(claim) {
@@ -463,6 +515,8 @@ function emitActivity(event) {
     titles: event.titles || (event.title ? [event.title] : []),
     count: event.count || 1,
     badge: event.badge || null,
+    points: event.points || null,
+    rewardKind: event.rewardKind || null,
     playerCount: event.playerCount || null,
     audienceIds: [...new Set(event.audienceIds ||
       roomAudience(roomIds, [event.actorId, event.targetId]))],
@@ -580,6 +634,10 @@ function activityText(e, me) {
       const b = e.badge ? `${e.badge.icon} ${e.badge.label}` : 'a badge';
       return e.actorId === me.id ? `You earned the ${b} badge 🎉` : `${actor} earned the ${b} badge 🎉`;
     }
+    case 'suggestion_reward':
+      return e.rewardKind === 'promoted'
+        ? `Your suggestion "${what}" was promoted to the catalog 🎉 +${e.points || 0} reward pts`
+        : `Your suggestion "${what}" was approved 🎉 +${e.points || 0} reward pts`;
     case 'player_joined':
       return `A new player joined Yolo-X 🎉${e.playerCount ? ` — now ${e.playerCount} unique players` : ''}`;
     default:
@@ -613,6 +671,7 @@ function activityFor(me) {
       roomName: e.roomName || null,
       expId: e.expId || null, title: e.title || null,
       titles: e.titles || [], count: e.count || 1, badge: e.badge || null,
+      points: e.points || null, rewardKind: e.rewardKind || null,
       text: activityText(e, me),
     })),
   };
@@ -721,6 +780,7 @@ function stateFor(me, owner) {
     activity: activityFor(me),
     myRooms: me ? db.rooms.filter(r => r.memberIds.includes(me.id)).map(r => roomView(r, me)) : [],
     mySubmissions: me ? db.submissions.filter(s => s.playerId === me.id) : [],
+    suggestionRewards: { approved: REWARD_APPROVED, promoted: REWARD_PROMOTED }, // +10 / +25 total
   };
   if (owner) {
     // Owner-only "All rooms" + who-can-view-what. This is the ONLY place
@@ -760,8 +820,25 @@ function stateFor(me, owner) {
         .sort((a, b) => a.name.localeCompare(b.name));
       return { id: p.id, name: p.name, roomCount: rooms.length, rooms };
     }).sort((a, b) => b.roomCount - a.roomCount || a.name.localeCompare(b.name));
-    out.reviewQueue = db.submissions.filter(s => s.status === 'pending' || s.status === 'held')
-      .map(s => ({ ...s, playerName: (db.players.find(p => p.id === s.playerId) || {}).name }));
+    // Approved items stay in the queue so the owner can still promote them
+    // later (promotion then pays only the reward top-up).
+    out.reviewQueue = db.submissions.filter(s => ['pending', 'held', 'approved'].includes(s.status))
+      .map(s => ({ ...s, playerName: (db.players.find(p => p.id === s.playerId) || {}).name,
+        rewardGranted: Math.max(0, +s.rewardGranted || 0),
+        approveReward: REWARD_APPROVED, promoteRewardTotal: REWARD_PROMOTED }));
+    // Feedback & reviews: owner-only. This is the ONLY place feedback text
+    // leaves the server — regular state never contains it.
+    const feedback = (Array.isArray(db.feedback) ? db.feedback : []).slice()
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const rated = feedback.filter(f => Number.isFinite(f.rating));
+    out.feedback = feedback.map(f => ({ id: f.id, playerId: f.playerId,
+      name: f.name || (db.players.find(p => p.id === f.playerId) || {}).name || '(unknown)',
+      rating: Number.isFinite(f.rating) ? f.rating : null, text: f.text,
+      held: !!f.held, read: !!f.read, createdAt: f.createdAt || null }));
+    out.feedbackSummary = { total: feedback.length,
+      unread: feedback.filter(f => !f.read).length,
+      averageRating: rated.length ? Math.round(10 * rated.reduce((sum, f) => sum + f.rating, 0) / rated.length) / 10 : null,
+      ratedCount: rated.length };
     out.commonRanking = catalogAll().map(e => ({ id: e.id, title: e.title, category: e.category, points: e.points,
       doneBy: doneCounts[e.id] || 0, retired: !!db.retired[e.id] }))
       .sort((a, b) => b.doneBy - a.doneBy || b.points - a.points || a.title.localeCompare(b.title));
@@ -811,7 +888,7 @@ const server = http.createServer(async (req, res) => {
         if (player.pinHash !== hash(pin)) return send(res, 401, { error: 'That name is taken — wrong PIN. Pick another name or check your PIN.' });
       } else {
         const existingIds = db.players.map(x => x.id);
-        player = { id: uid(), name, pinHash: hash(pin), done: {}, createdAt: Date.now(),
+        player = { id: uid(), name, pinHash: hash(pin), done: {}, rewardPoints: 0, createdAt: Date.now(),
           lastSeenActivity: Date.now(), lastSeenActivitySeq: db.activitySeq || 0 };
         db.players.push(player);
         // Aggregate-safe: existing players hear someone joined and the new
@@ -1255,27 +1332,103 @@ const server = http.createServer(async (req, res) => {
         ? 'We are really glad you are here. If things feel heavy, please talk to someone you trust or a local helpline — you matter more than any score.'
         : 'That experience cannot be added to Yolo-X. No suicide/self-harm, killing, sexual violence, guns/weapons or similar content.' });
       db.submissions.unshift({ id: uid(), playerId: me.id, title, category, place,
-        status: m.verdict === 'held' ? 'held' : 'pending', createdAt: Date.now() });
+        status: m.verdict === 'held' ? 'held' : 'pending', rewardGranted: 0, createdAt: Date.now() });
       await save();
       return send(res, 200, { ...stateFor(me, owner), notice: m.verdict === 'held'
         ? 'Held for owner review — the wording tripped our appropriateness screen.'
-        : 'Thanks — suggested for owner review. Approved experiences live in your profile/rooms; only exceptional ones join the curated catalog.' });
+        : `Thanks — suggested for owner review. Approved = +${REWARD_APPROVED} reward pts, promoted to the catalog = +${REWARD_PROMOTED} in total. Approved experiences live in your profile/rooms; only exceptional ones join the curated catalog.` });
+    }
+    if (p === '/api/feedback') {
+      // General feedback & reviews: signed-in players only (reduces spam),
+      // stored server-side and visible ONLY to the owner in the Owner tab.
+      // Other players never see it — it is absent from regular state.
+      const text = String(body.text || '').trim();
+      if (text.length < 3) return send(res, 400, { error: 'Tell us a little more — feedback needs a few words.' });
+      if (text.length > 1000) return send(res, 400, { error: 'Feedback is capped at 1000 characters — please shorten it a little.' });
+      let rating = null;
+      if (body.rating !== undefined && body.rating !== null && body.rating !== '') {
+        rating = Math.round(+body.rating);
+        if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+          return send(res, 400, { error: 'Rating must be 1–5 stars, or leave it blank.' });
+      }
+      const m = moderate(text);
+      if (m.verdict === 'blocked') return send(res, 400, { error: m.selfHarm
+        ? 'We are really glad you are here. If things feel heavy, please talk to someone you trust or a local helpline — you matter more than any score.'
+        : 'That feedback cannot be sent to Yolo-X. Please rephrase it.' });
+      if (!Array.isArray(db.feedback)) db.feedback = [];
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      if (db.feedback.filter(f => f.playerId === me.id && (f.createdAt || 0) > dayAgo).length >= FEEDBACK_MAX_PER_DAY)
+        return send(res, 429, { error: `Thanks for all the feedback! Limit is ${FEEDBACK_MAX_PER_DAY} per day — please try again tomorrow.` });
+      // Screened (held) wording is still stored, flagged for the owner —
+      // feedback is private, and blunt words about the app are still useful.
+      db.feedback.unshift({ id: uid(), playerId: me.id, name: me.name, rating, text,
+        held: m.verdict === 'held', read: false, createdAt: Date.now() });
+      db.feedback = db.feedback.slice(0, FEEDBACK_CAP);
+      await save();
+      return send(res, 200, { ...stateFor(me, owner),
+        notice: 'Thanks for the feedback! 💬 Only the Yolo-X owner can see it.' });
     }
     // Owner-only curation
     if (p.startsWith('/api/admin/')) {
       if (!owner) return send(res, 403, { error: 'Owner key required.' });
       if (p === '/api/admin/review') {
         const s = db.submissions.find(x => x.id === body.submissionId); if (!s) return send(res, 404, { error: 'Suggestion not found.' });
-        if (body.action === 'reject') s.status = 'rejected';
-        else if (body.action === 'approve') s.status = 'approved';
-        else if (body.action === 'promote') {
-          if (activeCatalog().length >= CAP) return send(res, 400, { error: `Catalog is at the ${CAP} cap — retire a common one first.` });
-          const id = s.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + uid().slice(0, 4);
-          db.promoted.push({ id, title: s.title, category: s.category, place: s.place || 'Wherever it happens', points: Math.min(18, Math.max(4, +body.points || 12)), seedPct: 2.0 });
-          s.status = 'promoted';
-          db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${s.title}" promoted into the curated catalog (${activeCatalog().length} experiences).` });
+        const suggesterName = (db.players.find(x => x.id === s.playerId) || {}).name || 'the suggester';
+        let notice;
+        if (body.action === 'reject') {
+          if (s.status === 'promoted')
+            return send(res, 400, { error: `"${s.title}" is already in the catalog — retire it from Most common instead of rejecting. Nothing changed.` });
+          const hadReward = Math.max(0, +s.rewardGranted || 0);
+          s.status = 'rejected';
+          notice = hadReward
+            ? `Rejected "${s.title}". The +${hadReward} reward pts already granted to ${suggesterName} are kept (rewards are never clawed back).`
+            : `Rejected "${s.title}" — no reward granted.`;
+        } else if (body.action === 'approve') {
+          if (s.status === 'promoted') {
+            notice = `"${s.title}" is already promoted — reward already paid, nothing changed.`;
+          } else {
+            s.status = 'approved';
+            const granted = grantSuggestionReward(s, REWARD_APPROVED, 'approved');
+            notice = granted
+              ? `Approved "${s.title}" 🎉 ${suggesterName} earned +${granted} reward pts.`
+              : `Approved "${s.title}" — reward already paid earlier, no double payment.`;
+          }
+        } else if (body.action === 'promote') {
+          if (s.status === 'promoted') {
+            notice = `"${s.title}" is already in the catalog — no duplicate added, reward already paid.`;
+          } else {
+            if (activeCatalog().length >= CAP) return send(res, 400, { error: `Catalog is at the ${CAP} cap — retire a common one first.` });
+            const id = s.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + uid().slice(0, 4);
+            db.promoted.push({ id, title: s.title, category: s.category, place: s.place || 'Wherever it happens', points: Math.min(18, Math.max(4, +body.points || 12)), seedPct: 2.0 });
+            s.status = 'promoted'; s.promotedExpId = id;
+            const granted = grantSuggestionReward(s, REWARD_PROMOTED, 'promoted');
+            db.history.push({ at: new Date().toISOString().slice(0, 10), text: `"${s.title}" promoted into the curated catalog (${activeCatalog().length} experiences).` });
+            notice = granted
+              ? `Promoted "${s.title}" to the catalog 🎉 ${suggesterName} earned +${granted} reward pts (${REWARD_PROMOTED} in total for this suggestion).`
+              : `Promoted "${s.title}" to the catalog — reward already paid earlier.`;
+          }
         } else return send(res, 400, { error: 'Unknown action.' });
+        await save(); return send(res, 200, { ...stateFor(me, owner), notice });
+      }
+      if (p === '/api/admin/feedback-read') {
+        if (!Array.isArray(db.feedback)) db.feedback = [];
+        if (body.all) {
+          let n = 0;
+          for (const f of db.feedback) if (!f.read) { f.read = true; n += 1; }
+          await save(); return send(res, 200, { ...stateFor(me, owner),
+            notice: n ? `Marked ${n} feedback item${n === 1 ? '' : 's'} read.` : 'All feedback already read.' });
+        }
+        const f = db.feedback.find(x => x.id === body.feedbackId);
+        if (!f) return send(res, 404, { error: 'Feedback not found — it may already have been deleted.' });
+        f.read = true;
         await save(); return send(res, 200, stateFor(me, owner));
+      }
+      if (p === '/api/admin/feedback-delete') {
+        if (!Array.isArray(db.feedback)) db.feedback = [];
+        const before = db.feedback.length;
+        db.feedback = db.feedback.filter(x => x.id !== body.feedbackId);
+        if (db.feedback.length === before) return send(res, 404, { error: 'Feedback not found — it may already have been deleted.' });
+        await save(); return send(res, 200, { ...stateFor(me, owner), notice: 'Feedback deleted.' });
       }
       if (p === '/api/admin/retire') {
         const e = expById(body.expId); if (!e) return send(res, 404, { error: 'Experience not found.' });
