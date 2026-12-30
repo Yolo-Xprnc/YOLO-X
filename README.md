@@ -39,7 +39,17 @@ No Muse account, no app install.
   Level Up. Seen state is remembered per player on that phone/browser;
   anyone signed in can replay any time via the **⚡ Quick 5** header button.
   Already-ticked picks are swapped for the nearest unticked experience in
-  the same rarity band, keeping the common → rare escalation.
+  the same rarity band, keeping the common → rare escalation. (Fix,
+  2026-12-30: a phone with a stale cached `styles.css` showed the button
+  but rendered the overlay unstyled at the page bottom, so tapping looked
+  dead. HTML/JS/CSS are now served `no-cache`, asset URLs are
+  version-stamped, and critical Quick 5 overlay styles are inline in
+  `index.html` so mixed-version assets can no longer hide it. The overlay
+  is anchored to the **top of the viewport** — safe-area-aware top padding,
+  card height capped to the visible viewport (`100dvh`), page scrolled to
+  the top on open and the previous scroll position restored on close — so
+  the card appears immediately at the top on iPhone Safari, never centred
+  or off-screen.)
 - **Catalog:** 132 curated experiences across 11 categories (Hosting & Social first,
   Festivals & Carnivals, Sports, Creatives, Local City — Dubai & Abu Dhabi with 25,
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).

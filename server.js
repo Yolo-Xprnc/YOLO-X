@@ -780,7 +780,13 @@ const server = http.createServer(async (req, res) => {
       if (!fp.startsWith(path.join(__dirname, 'public')) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
         res.writeHead(404); return res.end('Not found');
       }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
+      // Never let phones heuristically cache HTML/JS/CSS: mixed-version
+      // assets (new index.html + stale styles.css) once left the Quick 5
+      // overlay unstyled at the page bottom, so tapping it looked dead.
+      const ext = path.extname(fp);
+      const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+      if (['.html', '.js', '.css'].includes(ext)) headers['Cache-Control'] = 'no-cache, must-revalidate';
+      res.writeHead(200, headers);
       return fs.createReadStream(fp).pipe(res);
     }
     if (p === '/api/health') return send(res, storageReady ? 200 : 503, {
