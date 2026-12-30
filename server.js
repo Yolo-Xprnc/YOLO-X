@@ -40,6 +40,8 @@ function seed() {
     players: [], // {id,name,pinHash,token,done:{expId:true},createdAt}
     rooms: [],   // {id,code,name,ownerId,memberIds:[],claims:[],invites:[],createdAt}
     submissions: [], // {id,playerId,title,category,place,status:pending|approved|rejected|promoted,createdAt}
+    activity: [], // retention feed events, capped (see ACTIVITY_CAP below)
+    activitySeq: 0, // monotonic event sequence for reliable unread counts
     retired: {}, // expId -> true
     promoted: [], // catalog-shaped entries added by owner
     history: [
@@ -55,6 +57,24 @@ function validDb(x) {
   return !!x && Array.isArray(x.players) && Array.isArray(x.rooms) &&
     Array.isArray(x.submissions) && Array.isArray(x.promoted) &&
     Array.isArray(x.history) && x.retired && typeof x.retired === 'object';
+}
+// Migration-safe defaults for live databases created before the activity
+// feed existed: missing fields are filled in, nothing is discarded.
+function normalizeDb() {
+  if (!Array.isArray(db.activity)) db.activity = [];
+  if (!Number.isFinite(db.activitySeq))
+    db.activitySeq = db.activity.reduce((m, e) => Math.max(m, +e.seq || 0), 0);
+  for (const p of db.players) {
+    if (!Number.isFinite(p.lastSeenActivity)) p.lastSeenActivity = 0;
+    if (!Number.isFinite(p.lastSeenActivitySeq)) p.lastSeenActivitySeq = 0;
+    if (!p.done || typeof p.done !== 'object') p.done = {};
+  }
+  for (const r of db.rooms) {
+    if (!Array.isArray(r.memberIds)) r.memberIds = [];
+    if (!Array.isArray(r.claims)) r.claims = [];
+    if (!Array.isArray(r.invites)) r.invites = [];
+    if (!Array.isArray(r.claimOptOuts)) r.claimOptOuts = [];
+  }
 }
 // Stored form is an envelope {rev, savedAt, db}; a plain db object (older
 // local file) is accepted as revision 0 so existing local data migrates.
@@ -189,6 +209,7 @@ async function loadState() {
       }
     } else { db = seed(); rev = 0; }
     storageError = null; lastSavedRev = rev;
+    normalizeDb();
     // Pick up solo ticks recorded before auto-pickup existed (and any other
     // drift) so existing players' comp points appear without re-claiming.
     const pickedUp = syncAllAutoClaims();
@@ -205,6 +226,7 @@ async function loadState() {
     db = stored.db; rev = stored.rev;
   }
   storageError = null; lastSavedRev = rev;
+  normalizeDb();
   const pickedUp = syncAllAutoClaims(); // solo ticks from before auto-pickup
   if (rev === 0 || pickedUp) await save(); // first run / pickup: persist durably
   storageReady = true;
@@ -373,6 +395,228 @@ function claimPoints(claim) {
   if (claim.verdict === 'challenged') return Math.round(base / 4);
   return Math.round(base * 0.75); // pending proof
 }
+// ---- Activity feed + alerts (Phase 1 retention) ----
+// Server-side events persisted in the same DB state, capped at the latest
+// ACTIVITY_CAP. Each event carries an audience snapshot (player ids who may
+// see it: members of the room(s) involved at the time, plus anyone it is
+// about), so a feed only ever shows events from rooms the viewer is in or
+// events about them — joining a room later does not reveal its past, and
+// the owner gets their own feed only, not a global one. Batch claims and
+// solo auto-pickups coalesce into one "ticked N experiences" event instead
+// of spamming the feed. Unread = events after the player's
+// lastSeenActivity timestamp/sequence, excluding their own actions.
+const ACTIVITY_CAP = 200;
+const ACTIVITY_COALESCE_MS = 5 * 60 * 1000;
+const playerById = id => db.players.find(p => p.id === id);
+const playerName = id => (playerById(id) || {}).name || 'Someone';
+function compPointsIn(room, playerId) {
+  return room.claims.filter(c => c.playerId === playerId)
+    .reduce((s, c) => s + claimPoints(c), 0);
+}
+function roomAudience(roomIds, extraIds = []) {
+  const ids = new Set(extraIds.filter(Boolean));
+  for (const roomId of roomIds || []) {
+    const room = roomOf(roomId);
+    if (room) for (const id of room.memberIds) ids.add(id);
+  }
+  return [...ids];
+}
+function emitActivity(event) {
+  if (!Array.isArray(db.activity)) db.activity = [];
+  if (!Number.isFinite(db.activitySeq)) db.activitySeq = 0;
+  const now = Date.now();
+  const roomIds = [...new Set((event.roomIds || (event.roomId ? [event.roomId] : [])).filter(Boolean))];
+  // Coalesce rapid tick/claim bursts by the same player (Quick 5, tick-all,
+  // batch claims, solo auto-pickup) into a single summarised event.
+  if (event.type === 'claim_created' && event.actorId) {
+    const recent = [...db.activity].reverse().find(e =>
+      e.type === 'claim_created' && e.actorId === event.actorId &&
+      now - e.at <= ACTIVITY_COALESCE_MS);
+    if (recent) {
+      recent.count = (recent.count || 1) + (event.count || 1);
+      recent.titles = [...new Set([...(recent.titles || (recent.title ? [recent.title] : [])),
+        ...(event.titles || (event.title ? [event.title] : []))])].slice(0, 5);
+      if (recent.count === 1) recent.title = recent.titles[0] || recent.title;
+      else recent.title = null;
+      recent.roomIds = [...new Set([...(recent.roomIds || []), ...roomIds])];
+      recent.roomId = recent.roomIds[0] || null;
+      recent.roomName = recent.roomId ? (roomOf(recent.roomId) || {}).name || recent.roomName : null;
+      recent.audienceIds = [...new Set([...(recent.audienceIds || []),
+        ...(event.audienceIds || roomAudience(roomIds, [event.actorId, event.targetId]))])];
+      recent.at = now;
+      db.activitySeq += 1; recent.seq = db.activitySeq;
+      db.activity = db.activity.filter(e => e.id !== recent.id).concat(recent).slice(-ACTIVITY_CAP);
+      return recent;
+    }
+  }
+  db.activitySeq += 1;
+  const stored = {
+    id: uid(), seq: db.activitySeq, at: now,
+    type: event.type,
+    actorId: event.actorId || null,
+    targetId: event.targetId || null,
+    roomId: roomIds[0] || null,
+    roomIds,
+    roomName: roomIds.length ? (roomOf(roomIds[0]) || {}).name || event.roomName || null : null,
+    expId: event.expId || null,
+    title: event.title || null,
+    titles: event.titles || (event.title ? [event.title] : []),
+    count: event.count || 1,
+    badge: event.badge || null,
+    playerCount: event.playerCount || null,
+    audienceIds: [...new Set(event.audienceIds ||
+      roomAudience(roomIds, [event.actorId, event.targetId]))],
+  };
+  db.activity.push(stored);
+  if (db.activity.length > ACTIVITY_CAP) db.activity = db.activity.slice(-ACTIVITY_CAP);
+  return stored;
+}
+// Leaderboard snapshot for overtake detection: roomId -> Map(playerId ->
+// {rank, comp}). Rank uses the same ordering as the leaderboard.
+function snapshotRoomRanks(roomIds) {
+  const snap = new Map();
+  for (const roomId of roomIds || []) {
+    const room = roomOf(roomId);
+    if (!room) continue;
+    const rows = room.memberIds.map(id => playerById(id)).filter(Boolean)
+      .map(p => ({ id: p.id, name: p.name, comp: compPointsIn(room, p.id), points: scoreOf(p) }))
+      .sort((a, b) => b.comp - a.comp || b.points - a.points || a.name.localeCompare(b.name));
+    snap.set(roomId, new Map(rows.map((r, i) => [r.id, { rank: i + 1, comp: r.comp }])));
+  }
+  return snap;
+}
+const roomsOfPlayer = playerId => db.rooms.filter(r => r.memberIds.includes(playerId)).map(r => r.id);
+// After a comp-changing mutation, emit an overtake event for each player
+// who moved ahead of someone who was previously ahead of them in a room
+// (strictly more comp points now, so tie-break shuffles do not alert).
+function emitOvertakes(before) {
+  if (!before || !before.size) return;
+  const after = snapshotRoomRanks([...before.keys()]);
+  for (const [roomId, beforeRanks] of before) {
+    const room = roomOf(roomId), afterRanks = after.get(roomId);
+    if (!room || !afterRanks) continue;
+    for (const [playerId, now] of afterRanks) {
+      const was = beforeRanks.get(playerId);
+      if (!was || now.rank >= was.rank) continue;
+      for (const [otherId, otherWas] of beforeRanks) {
+        if (otherId === playerId) continue;
+        const otherNow = afterRanks.get(otherId);
+        if (!otherNow) continue;
+        if (otherWas.rank < was.rank && now.rank < otherNow.rank && now.comp > otherNow.comp) {
+          emitActivity({ type: 'overtake', actorId: playerId, targetId: otherId,
+            roomIds: [roomId], count: 1 });
+        }
+      }
+    }
+  }
+}
+function snapshotBadges(playerIds) {
+  const snap = new Map();
+  for (const id of playerIds || []) {
+    const p = playerById(id);
+    if (p) snap.set(id, new Set(badgesFor(p).badges.map(b => b.id)));
+  }
+  return snap;
+}
+function emitBadgeChanges(before) {
+  if (!before) return;
+  for (const [playerId, had] of before) {
+    const p = playerById(playerId);
+    if (!p) continue;
+    for (const badge of badgesFor(p).badges) {
+      if (had.has(badge.id)) continue;
+      const roomIds = roomsOfPlayer(playerId);
+      emitActivity({ type: 'badge_earned', actorId: playerId, targetId: playerId,
+        roomIds, badge: { id: badge.id, icon: badge.icon, label: badge.label },
+        audienceIds: roomAudience(roomIds, [playerId]) });
+    }
+  }
+}
+// Friendly, personalised copy for one viewer.
+function activityText(e, me) {
+  const actor = e.actorId === me.id ? 'You' : playerName(e.actorId);
+  const target = e.targetId === me.id ? 'you' : playerName(e.targetId);
+  const room = e.roomName ? ` in ${e.roomName}` : '';
+  const what = e.count > 1 ? `${e.count} experiences`
+    : (e.title || (e.titles && e.titles[0]) || 'an experience');
+  switch (e.type) {
+    case 'claim_created':
+      return e.actorId === me.id
+        ? `You ticked ${what}${room} — waiting for friends to believe ${e.count > 1 ? 'them' : 'it'}`
+        : `${actor} claimed ${what}${room} — believe ${e.count > 1 ? 'them' : 'it'}?`;
+    case 'claim_believed':
+      if (e.targetId === me.id) return e.count > 1
+        ? `${e.count} of your claims were believed 🎉${room}` : `Your claim was believed 🎉${room}`;
+      return e.actorId === me.id
+        ? `You believed ${target}'s ${e.count > 1 ? e.count + ' claims' : 'claim'}${room} ✓`
+        : `${actor} believed ${target}'s ${e.count > 1 ? e.count + ' claims' : 'claim'}${room}`;
+    case 'claim_challenged':
+      if (e.targetId === me.id) return `Your claim was challenged${room} — quarter points until friends believe it`;
+      return e.actorId === me.id
+        ? `You challenged ${target}'s claim${room}`
+        : `${actor} challenged ${target}'s claim${room}`;
+    case 'invite_sent':
+      return e.targetId === me.id
+        ? `${actor} invited you to do ${what}${room} 💌`
+        : e.actorId === me.id ? `You invited ${target} to do ${what}${room} 💌`
+        : `${actor} invited ${target} to do ${what}${room} 💌`;
+    case 'invite_accepted':
+      return e.targetId === me.id
+        ? `${actor} accepted your invite: ${what}${room} 🎉`
+        : e.actorId === me.id ? `You accepted ${target}'s invite: ${what}${room} 🎉`
+        : `${actor} accepted ${target}'s invite: ${what}${room}`;
+    case 'invite_completed':
+      return (e.actorId === me.id || e.targetId === me.id)
+        ? `🎉 You and ${e.actorId === me.id ? target : actor} did ${what} together${room}!`
+        : `🎉 ${actor} and ${target} did ${what} together${room}!`;
+    case 'room_joined':
+      return e.actorId === me.id ? `You joined ${e.roomName || 'a room'} 🎉`
+        : `${actor} joined ${e.roomName || 'your room'} 🎉`;
+    case 'overtake':
+      return e.targetId === me.id ? `${actor} overtook you${room} 🏆`
+        : e.actorId === me.id ? `You overtook ${target}${room} 🏆`
+        : `${actor} overtook ${target}${room} 🏆`;
+    case 'badge_earned': {
+      const b = e.badge ? `${e.badge.icon} ${e.badge.label}` : 'a badge';
+      return e.actorId === me.id ? `You earned the ${b} badge 🎉` : `${actor} earned the ${b} badge 🎉`;
+    }
+    case 'player_joined':
+      return `A new player joined Yolo-X 🎉${e.playerCount ? ` — now ${e.playerCount} unique players` : ''}`;
+    default:
+      return `${actor} did something on Yolo-X`;
+  }
+}
+function activityFor(me) {
+  if (!me) return { feed: [], unreadCount: 0, lastSeenActivity: null };
+  const lastSeq = +me.lastSeenActivitySeq || 0;
+  const lastAt = +me.lastSeenActivity || 0;
+  const visible = (db.activity || []).filter(e => {
+    if (!(e.audienceIds || []).includes(me.id)) return false;
+    // Room events stay scoped to rooms the viewer is still in, unless the
+    // event is about the viewer themselves.
+    const roomIds = e.roomIds && e.roomIds.length ? e.roomIds : (e.roomId ? [e.roomId] : []);
+    if (roomIds.length && e.targetId !== me.id &&
+        !roomIds.some(id => { const r = roomOf(id); return r && r.memberIds.includes(me.id); }))
+      return false;
+    return true;
+  }).sort((a, b) => (b.seq || 0) - (a.seq || 0) || b.at - a.at);
+  const isUnread = e => e.actorId !== me.id &&
+    ((+e.seq || 0) > lastSeq || (!e.seq && e.at > lastAt));
+  return {
+    unreadCount: visible.filter(isUnread).length,
+    lastSeenActivity: me.lastSeenActivity || null,
+    feed: visible.slice(0, 50).map(e => ({
+      id: e.id, type: e.type, at: e.at, unread: isUnread(e),
+      actorId: e.actorId, actorName: e.actorId ? playerName(e.actorId) : null,
+      targetId: e.targetId, targetName: e.targetId ? playerName(e.targetId) : null,
+      roomId: (e.roomIds || []).find(id => { const r = roomOf(id); return r && r.memberIds.includes(me.id); }) || e.roomId || null,
+      roomName: e.roomName || null,
+      expId: e.expId || null, title: e.title || null,
+      titles: e.titles || [], count: e.count || 1, badge: e.badge || null,
+      text: activityText(e, me),
+    })),
+  };
+}
 function roomView(room, me) {
   const members = room.memberIds.map(id => db.players.find(p => p.id === id)).filter(Boolean);
   const leaderboard = members.map(p => {
@@ -471,6 +715,10 @@ function stateFor(me, owner) {
     dashboard: dashboardFor(doneCounts),
     history: db.history,
     me: me ? { ...publicPlayer(me), missingCategories: badgesFor(me).missingCategories, done: me.done || {} } : null,
+    // Activity feed + alerts: scoped to the viewer's rooms / events about
+    // them, with unread count since lastSeenActivity. Owner gets their own
+    // feed only — there is no global owner feed.
+    activity: activityFor(me),
     myRooms: me ? db.rooms.filter(r => r.memberIds.includes(me.id)).map(r => roomView(r, me)) : [],
     mySubmissions: me ? db.submissions.filter(s => s.playerId === me.id) : [],
   };
@@ -556,8 +804,14 @@ const server = http.createServer(async (req, res) => {
       if (player) {
         if (player.pinHash !== hash(pin)) return send(res, 401, { error: 'That name is taken — wrong PIN. Pick another name or check your PIN.' });
       } else {
-        player = { id: uid(), name, pinHash: hash(pin), done: {}, createdAt: Date.now() };
+        const existingIds = db.players.map(x => x.id);
+        player = { id: uid(), name, pinHash: hash(pin), done: {}, createdAt: Date.now(),
+          lastSeenActivity: Date.now(), lastSeenActivitySeq: db.activitySeq || 0 };
         db.players.push(player);
+        // Aggregate-safe: existing players hear someone joined and the new
+        // unique-player count — no name is broadcast in the event copy.
+        if (existingIds.length) emitActivity({ type: 'player_joined', actorId: null,
+          playerCount: db.players.length, audienceIds: existingIds });
       }
       player.token = uid() + uid(); await save();
       return send(res, 200, { token: player.token, me: publicPlayer(player) });
@@ -590,6 +844,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (needMe()) return;
 
+    if (p === '/api/activity/seen') {
+      me.lastSeenActivity = Date.now();
+      me.lastSeenActivitySeq = db.activitySeq || 0;
+      await save(); return send(res, 200, stateFor(me, owner));
+    }
     if (p === '/api/toggle-done') {
       const e = expById(body.expId); if (!e || (db.retired[e.id] && body.done)) return send(res, 404, { error: 'Experience not in catalog.' });
       me.done = me.done || {};
@@ -601,20 +860,30 @@ const server = http.createServer(async (req, res) => {
         // stay as group-moment history.
         if (!hasDone(me, e.id) && !hasClaimed(me.id, e.id))
           return send(res, 409, { error: `"${e.title}" is not ticked, so there is nothing to unselect.` });
+        const ranksBefore = snapshotRoomRanks(roomsOfPlayer(me.id));
         delete me.done[e.id];
         for (const r of db.rooms) {
           r.claims = r.claims.filter(c => !(c.playerId === me.id && c.expId === e.id));
           r.claimOptOuts = (r.claimOptOuts || []).filter(o => !(o.playerId === me.id && o.expId === e.id));
         }
+        emitOvertakes(ranksBefore); // someone may move ahead as comp drops
         await save(); return send(res, 200, { ...stateFor(me, owner),
           notice: `Unselected "${e.title}" — its total points and room competition points are removed. You can select it again later.` });
       }
       if (hasDone(me, e.id))
         return send(res, 409, { error: `You have already ticked "${e.title}" — unselect it first if you want to pick it again.` });
+      const roomIds = roomsOfPlayer(me.id);
+      const ranksBefore = snapshotRoomRanks(roomIds);
+      const badgesBefore = snapshotBadges([me.id]);
       me.done[e.id] = true;
       // The new solo pick is picked up automatically (pending, 75% comp)
       // in every room the player is in, unless already claimed/opted out.
       ensureAutoClaimsEverywhere(me);
+      emitActivity({ type: 'claim_created', actorId: me.id, roomIds,
+        expId: e.id, title: e.title, titles: [e.title], count: 1,
+        audienceIds: roomAudience(roomIds, [me.id]) });
+      emitBadgeChanges(badgesBefore);
+      emitOvertakes(ranksBefore);
       await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/toggle-done-many') {
@@ -637,8 +906,17 @@ const server = http.createServer(async (req, res) => {
       }
       me.done = me.done || {};
       const fresh = exps.filter(e => !hasDone(me, e.id));
+      const roomIds = roomsOfPlayer(me.id);
+      const ranksBefore = snapshotRoomRanks(roomIds);
+      const badgesBefore = snapshotBadges([me.id]);
       for (const e of fresh) me.done[e.id] = true;
       ensureAutoClaimsEverywhere(me); // solo picks count in every room (75% unverified)
+      if (fresh.length) emitActivity({ type: 'claim_created', actorId: me.id, roomIds,
+        title: fresh.length === 1 ? fresh[0].title : null,
+        titles: fresh.slice(0, 5).map(e => e.title), count: fresh.length,
+        audienceIds: roomAudience(roomIds, [me.id]) });
+      emitBadgeChanges(badgesBefore);
+      emitOvertakes(ranksBefore);
       await save();
       const pts = fresh.reduce((sum, e) => sum + e.points, 0);
       return send(res, 200, { ...stateFor(me, owner),
@@ -663,8 +941,14 @@ const server = http.createServer(async (req, res) => {
       const room = db.rooms.find(r => r.code === code);
       if (!room) return send(res, 404, { error: `That room doesn't exist (code "${code || '(blank)'}") — it may have been deleted. Check the invite link with your friend, or ask them for a new one.` });
       const already = room.memberIds.includes(me.id);
+      const ranksBefore = snapshotRoomRanks([room.id]);
       if (!already) room.memberIds.push(me.id);
       ensureAutoClaims(me, room); // joiner's solo picks count here straight away
+      if (!already) {
+        emitActivity({ type: 'room_joined', actorId: me.id, roomIds: [room.id],
+          audienceIds: roomAudience([room.id], [me.id]) });
+        emitOvertakes(ranksBefore); // joiner's solo picks may put them ahead
+      }
       await save(); return send(res, 200, { ...stateFor(me, owner),
         notice: already ? `You're already in "${room.name}" — welcome back!`
           : `Welcome to "${room.name}"! 🎉 You're in.` });
@@ -739,6 +1023,9 @@ const server = http.createServer(async (req, res) => {
       // on top) and tick the experience exactly once — total points are
       // never double-counted for an already-ticked solo pick. Auto claims
       // in the batch are upgraded in place with the photo (verdicts kept).
+      const roomIds = roomsOfPlayer(me.id);
+      const ranksBefore = snapshotRoomRanks(roomIds);
+      const badgesBefore = snapshotBadges([me.id]);
       const now = Date.now();
       const newClaims = [];
       let upgraded = 0;
@@ -764,6 +1051,16 @@ const server = http.createServer(async (req, res) => {
       // A manual claim also ticks the experience solo, so it picks up
       // automatically in the player's other rooms too.
       ensureAutoClaimsEverywhere(me);
+      if (newClaims.length) {
+        const titles = newClaims.map(c => c.title || (expById(c.expId) || {}).title).filter(Boolean);
+        emitActivity({ type: 'claim_created', actorId: me.id, roomIds,
+          expId: newClaims.length === 1 ? newClaims[0].expId : null,
+          title: newClaims.length === 1 ? titles[0] : null,
+          titles: titles.slice(0, 5), count: newClaims.length,
+          audienceIds: roomAudience(roomIds, [me.id]) });
+      }
+      emitBadgeChanges(badgesBefore);
+      emitOvertakes(ranksBefore);
       const pendingPts = newClaims.reduce((sum, c) => sum + claimPoints(c), 0);
       await save();
       const parts = [];
@@ -788,12 +1085,14 @@ const server = http.createServer(async (req, res) => {
       if (!claim) return send(res, 404, { error: 'Claim not found in this room.' });
       if (claim.playerId !== me.id) return send(res, 403, { error: 'Only the claimer can withdraw their claim.' });
       const title = claim.title || (expById(claim.expId) || {}).title || 'that experience';
+      const ranksBefore = snapshotRoomRanks([room.id]);
       room.claims = room.claims.filter(c => c.id !== claim.id);
       if (claim.expId) {
         room.claimOptOuts = room.claimOptOuts || [];
         if (!optedOut(room, me.id, claim.expId))
           room.claimOptOuts.push({ playerId: me.id, expId: claim.expId });
       }
+      emitOvertakes(ranksBefore);
       await save(); return send(res, 200, { ...stateFor(me, owner),
         notice: claim.expId
           ? `Withdrew "${title}" from this room — its competition points here are removed. Your solo tick and total points stay; claim it again here any time.`
@@ -824,10 +1123,22 @@ const server = http.createServer(async (req, res) => {
       if (needRoom()) return;
       const claim = room.claims.find(c => c.id === body.claimId); if (!claim) return send(res, 404, { error: 'Claim not found.' });
       if (claim.playerId === me.id) return send(res, 400, { error: 'Friends judge your proof — you cannot verify your own.' });
+      const ranksBefore = snapshotRoomRanks([room.id]);
+      const verdictBefore = claim.verdict;
+      const myVerdictBefore = claim.verdicts[me.id];
       claim.verdicts[me.id] = body.believe ? 'believe' : 'challenge';
       const vals = Object.values(claim.verdicts);
       const believes = vals.filter(v => v === 'believe').length, challenges = vals.filter(v => v === 'challenge').length;
       claim.verdict = challenges > believes ? 'challenged' : (believes > 0 ? 'verified' : 'pending');
+      // Alert on a real judgement change, not repeat taps on a settled claim.
+      if (claim.verdict !== verdictBefore || myVerdictBefore !== claim.verdicts[me.id]) {
+        if (claim.verdict === 'verified' || claim.verdict === 'challenged')
+          emitActivity({ type: claim.verdict === 'verified' ? 'claim_believed' : 'claim_challenged',
+            actorId: me.id, targetId: claim.playerId, roomIds: [room.id],
+            expId: claim.expId, title: claim.title || (expById(claim.expId) || {}).title,
+            audienceIds: roomAudience([room.id], [me.id, claim.playerId]) });
+      }
+      emitOvertakes(ranksBefore);
       await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/verdict-all') {
@@ -838,7 +1149,8 @@ const server = http.createServer(async (req, res) => {
       const target = db.players.find(x => x.id === body.playerId);
       if (!target || !room.memberIds.includes(target.id)) return send(res, 400, { error: 'Pick a friend in this room.' });
       if (target.id === me.id) return send(res, 400, { error: 'Friends judge your solo picks — you cannot verify your own.' });
-      let believed = 0;
+      const ranksBefore = snapshotRoomRanks([room.id]);
+      let believed = 0, verifiedCount = 0; const believedTitles = [];
       for (const claim of room.claims) {
         if (claim.playerId !== target.id || !claim.autoFromSolo || claim.verdict !== 'pending') continue;
         claim.verdicts[me.id] = 'believe';
@@ -846,9 +1158,17 @@ const server = http.createServer(async (req, res) => {
         const believes = vals.filter(v => v === 'believe').length;
         const challenges = vals.filter(v => v === 'challenge').length;
         claim.verdict = challenges > believes ? 'challenged' : 'verified';
+        if (claim.verdict === 'verified') { verifiedCount += 1;
+          believedTitles.push(claim.title || (expById(claim.expId) || {}).title); }
         believed += 1;
       }
       if (!believed) return send(res, 400, { error: `${target.name} has no unverified solo picks waiting in this room.` });
+      if (verifiedCount) emitActivity({ type: 'claim_believed', actorId: me.id,
+        targetId: target.id, roomIds: [room.id], count: verifiedCount,
+        title: verifiedCount === 1 ? believedTitles[0] : null,
+        titles: believedTitles.slice(0, 5),
+        audienceIds: roomAudience([room.id], [me.id, target.id]) });
+      emitOvertakes(ranksBefore);
       await save(); return send(res, 200, { ...stateFor(me, owner),
         notice: `Believed ${believed} of ${target.name}'s solo picks — full competition points for those. ✓` });
     }
@@ -866,12 +1186,20 @@ const server = http.createServer(async (req, res) => {
           ((i.fromId === me.id && i.toId === to.id) || (i.fromId === to.id && i.toId === me.id))))
         return send(res, 409, { error: `You already have a live invite with ${to.name} for "${exp.title}".` });
       room.invites.unshift({ id: uid(), fromId: me.id, toId: to.id, expId: body.expId, status: 'pending', createdAt: Date.now() });
+      emitActivity({ type: 'invite_sent', actorId: me.id, targetId: to.id,
+        roomIds: [room.id], expId: exp.id, title: exp.title,
+        audienceIds: roomAudience([room.id], [me.id, to.id]) });
       await save(); return send(res, 200, stateFor(me, owner));
     }
     if (p === '/api/rooms/invite-respond') {
       if (needRoom()) return;
       const inv = room.invites.find(i => i.id === body.inviteId); if (!inv) return send(res, 404, { error: 'Invite not found.' });
       if (inv.toId !== me.id && inv.fromId !== me.id) return send(res, 403, { error: 'Not your invite.' });
+      const inviteExp = expById(inv.expId);
+      const inviteTitle = inviteExp ? inviteExp.title : 'an experience';
+      const ranksBefore = snapshotRoomRanks([...new Set([room.id,
+        ...roomsOfPlayer(inv.fromId), ...roomsOfPlayer(inv.toId)])]);
+      const badgesBefore = snapshotBadges([inv.fromId, inv.toId]);
       if (body.action === 'accept' && inv.toId === me.id) {
         // Selected it since the invite arrived? No double selection.
         if (hasDone(me, inv.expId) || hasClaimed(me.id, inv.expId)) {
@@ -879,6 +1207,9 @@ const server = http.createServer(async (req, res) => {
           return send(res, 409, { error: 'You have already selected that experience, so this invite has been closed — unselect it first if you want to do it together.' });
         }
         inv.status = 'accepted'; // becomes a shared plan
+        emitActivity({ type: 'invite_accepted', actorId: me.id, targetId: inv.fromId,
+          roomIds: [room.id], expId: inv.expId, title: inviteTitle,
+          audienceIds: roomAudience([room.id], [me.id, inv.fromId]) });
       }
       else if (body.action === 'decline' && inv.toId === me.id) inv.status = 'declined';
       else if (body.action === 'complete' && inv.status === 'accepted') {
@@ -899,6 +1230,12 @@ const server = http.createServer(async (req, res) => {
           const pl = db.players.find(x => x.id === pid);
           if (pl) ensureAutoClaimsEverywhere(pl);
         }
+        emitActivity({ type: 'invite_completed', actorId: me.id,
+          targetId: inv.fromId === me.id ? inv.toId : inv.fromId,
+          roomIds: [room.id], expId: inv.expId, title: inviteTitle,
+          audienceIds: roomAudience([room.id], [inv.fromId, inv.toId]) });
+        emitBadgeChanges(badgesBefore);
+        emitOvertakes(ranksBefore);
       } else return send(res, 400, { error: 'That action is not available for this invite.' });
       await save(); return send(res, 200, stateFor(me, owner));
     }

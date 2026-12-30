@@ -23,6 +23,23 @@ No Muse account, no app install.
   header and footer revisit the landing any time. Room invite links
   (`/?room=CODE`) always bypass the landing and go straight to sign-in/the
   room. Kaleidoscope animation is disabled under `prefers-reduced-motion`.
+- **⚡ Quick 5 first step:** punchy onboarding from the first family feedback
+  ("show 5 experiences from common to rare to keep a user interested").
+  New users (nothing ticked yet) get it once, right after sign-in — and
+  after joining via a room invite link, never blocking the join. One big
+  card at a time, common → legendary: 🎲 Hosted a games night (+5, Common)
+  → 🏜️ Desert safari with Bedouin camp dinner (+8, Uncommon) → 🪂 Skydived
+  (+12, Rare) → 🐍 Ate a python (+15, Very rare) → 🐧 Visited Antarctica
+  (+18, Legendary), with progress dots (1/5…5/5), escalating rarity labels,
+  **Done it ✓ / Not yet →** tap or swipe (right/left), and Skip/exit always
+  visible. "Done it" ticks solo instantly (points land immediately and
+  auto-pick up in rooms at 75% comp until believed); "Not yet" awards
+  nothing. It ends in a score reveal ("You scored X pts — rarer than you
+  thought?") with CTAs to rooms/leaderboard, the full checklist, or
+  Level Up. Seen state is remembered per player on that phone/browser;
+  anyone signed in can replay any time via the **⚡ Quick 5** header button.
+  Already-ticked picks are swapped for the nearest unticked experience in
+  the same rarity band, keeping the common → rare escalation.
 - **Catalog:** 132 curated experiences across 11 categories (Hosting & Social first,
   Festivals & Carnivals, Sports, Creatives, Local City — Dubai & Abu Dhabi with 25,
   Wild Earth, Ocean & Ice, Heights & Speed, Food & Drink, People & Culture, Body & Mind).
@@ -123,6 +140,24 @@ No Muse account, no app install.
   "We did it!" awards both of you and records a group moment. You cannot invite
   (or be invited) to redo an experience either of you has currently selected;
   after unselecting, invites for it are possible again.
+- **🔔 Activity feed + alerts:** the Together tab opens with an activity feed
+  (newest first) and carries an unread-count badge. Events are recorded
+  server-side in the same durable database (latest 200 kept): claims created
+  (batch claims and solo auto-pickups coalesce into one "ticked N
+  experiences" event, no spam), claims believed/challenged, invites
+  sent/accepted, shared plans completed, players joining a room,
+  leaderboard overtakes ("Shruti overtook you in Puravida 🏆"), badges
+  earned, and new players joining Yolo-X (aggregate count only, no name
+  broadcast). Copy is friendly and personal ("Nads claimed Skydived —
+  believe it?", "Your claim was believed 🎉", "Anil invited you…"), with an
+  Open button jumping to the room (claims & proof expanded for verdict
+  alerts). Privacy: each event's audience is snapshotted at creation, so
+  your feed only shows events from rooms you are in or about you — joining
+  a room later does not reveal its past, other rooms never leak, and the
+  owner sees their own feed only, not a global one. Unread counts events
+  since your last-seen timestamp (your own actions don't count);
+  "Mark all read" or opening an alert clears the badge. Existing databases
+  migrate automatically (missing activity fields default empty).
 - **Dashboard:** what players are actually doing, from real aggregate data —
   **Most common** (ticked/claimed by the most players, with count and % of
   players), **Most invited** (experiences friends most invite each other to
