@@ -50,6 +50,8 @@ function seed() {
     rooms: [],   // {id,code,name,ownerId,memberIds:[],claims:[],invites:[],createdAt}
     submissions: [], // {id,playerId,title,category,place,status:pending|approved|rejected|promoted,rewardGranted,createdAt}
     feedback: [], // {id,playerId,name,rating,text,held,read,createdAt} — owner-only
+    everSharedPairs: [], // "idA:idB" sorted — have ever shared a room (or accepted a direct invite)
+    directInvites: [], // like-minded invites outside rooms {id,fromId,toId,expId,status,createdAt}
     activity: [], // retention feed events, capped (see ACTIVITY_CAP below)
     activitySeq: 0, // monotonic event sequence for reliable unread counts
     retired: {}, // expId -> true
@@ -78,11 +80,29 @@ function normalizeDb() {
     changed = true;
   }
   if (!Array.isArray(db.feedback)) { db.feedback = []; changed = true; }
+  if (!Array.isArray(db.everSharedPairs)) { db.everSharedPairs = []; changed = true; }
+  if (!Array.isArray(db.directInvites)) { db.directInvites = []; changed = true; }
+  // Privacy migration: everyone who currently shares a room counts as
+  // "are or were in the same room" from now on, even if the room is later
+  // deleted. Pairs are only ever added, never removed.
+  for (const r of db.rooms || []) {
+    const ids = [...new Set(r.memberIds || [])];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const key = [ids[i], ids[j]].sort().join(':');
+      if (!db.everSharedPairs.includes(key)) { db.everSharedPairs.push(key); changed = true; }
+    }
+  }
   for (const p of db.players) {
     if (!Number.isFinite(p.lastSeenActivity)) { p.lastSeenActivity = 0; changed = true; }
     if (!Number.isFinite(p.lastSeenActivitySeq)) { p.lastSeenActivitySeq = 0; changed = true; }
     if (!Number.isFinite(p.rewardPoints)) { p.rewardPoints = 0; changed = true; }
     if (!p.done || typeof p.done !== 'object') { p.done = {}; changed = true; }
+    if (!p.openToInvites || typeof p.openToInvites !== 'object') {
+      p.openToInvites = { open: false, categories: [], expIds: [] }; changed = true;
+    }
+    if (!Array.isArray(p.openToInvites.categories)) { p.openToInvites.categories = []; changed = true; }
+    if (!Array.isArray(p.openToInvites.expIds)) { p.openToInvites.expIds = []; changed = true; }
+    if (!Array.isArray(p.blockedIds)) { p.blockedIds = []; changed = true; }
   }
   for (const r of db.rooms) {
     if (!Array.isArray(r.memberIds)) { r.memberIds = []; changed = true; }
@@ -441,6 +461,80 @@ function publicPlayer(p) {
     experiencePoints: experiencePointsOf(p), rewardPoints: rewardPointsOf(p),
     doneCount, badges, categoriesCovered, categoriesTotal };
 }
+// ---- Name privacy (Chips, 2026-12-30) ----
+// Dashboard / global surfaces hide other users' names unless viewer and
+// that user are, or ever were, in the same room (everSharedPairs persists
+// past room deletion). Exceptions, by consent/involvement: the owner view,
+// your own rooms, people you have a direct invite with, and opted-in
+// like-minded discovery (opting in = consent to be visible there).
+// Masking is server-side: hidden names/ids never leave in the payload.
+const pairKey = (a, b) => [a, b].sort().join(':');
+function recordEverShared(a, b) {
+  if (!a || !b || a === b) return;
+  if (!Array.isArray(db.everSharedPairs)) db.everSharedPairs = [];
+  const key = pairKey(a, b);
+  if (!db.everSharedPairs.includes(key)) db.everSharedPairs.push(key);
+}
+function recordRoomCoMembers(room) {
+  for (const id of room.memberIds || []) for (const other of room.memberIds || [])
+    if (id !== other) recordEverShared(id, other);
+}
+function knownIdsFor(me) {
+  const known = new Set(me ? [me.id] : []);
+  if (!me) return known;
+  for (const room of db.rooms) if (room.memberIds.includes(me.id))
+    for (const id of room.memberIds) known.add(id);
+  for (const key of db.everSharedPairs || []) {
+    const [a, b] = key.split(':');
+    if (a === me.id) known.add(b); else if (b === me.id) known.add(a);
+  }
+  return known;
+}
+const openPrefsOf = p => ({
+  open: !!(p && p.openToInvites && p.openToInvites.open),
+  categories: [...new Set(((p && p.openToInvites && p.openToInvites.categories) || []).map(String))],
+  expIds: [...new Set(((p && p.openToInvites && p.openToInvites.expIds) || []).map(String))],
+});
+// Experiences a player has expressed interest in: specific picks plus every
+// active experience in their chosen categories.
+function interestExpIds(p) {
+  const prefs = openPrefsOf(p), ids = new Set(prefs.expIds.filter(id => expById(id) && !db.retired[id]));
+  for (const e of activeCatalog()) if (prefs.categories.includes(e.category)) ids.add(e.id);
+  return ids;
+}
+function likeMindedFor(me) {
+  if (!me || !openPrefsOf(me).open) return [];
+  const myCats = new Set(openPrefsOf(me).categories), myExps = interestExpIds(me);
+  const mySpecific = new Set(openPrefsOf(me).expIds);
+  const known = knownIdsFor(me);
+  const out = [];
+  for (const other of db.players) {
+    if (other.id === me.id || !openPrefsOf(other).open) continue;
+    if ((me.blockedIds || []).includes(other.id) || (other.blockedIds || []).includes(me.id)) continue;
+    const theirCats = openPrefsOf(other).categories, theirExps = interestExpIds(other);
+    const sharedCategories = theirCats.filter(c => myCats.has(c));
+    const sharedSpecific = openPrefsOf(other).expIds.filter(id => mySpecific.has(id) && expById(id) && !db.retired[id]);
+    // Inviteable: shared-interest experiences neither has ticked yet.
+    const inviteable = [...theirExps].filter(id => myExps.has(id) && !hasDone(me, id) && !hasDone(other, id))
+      .map(id => expById(id)).filter(Boolean)
+      .sort((a, b) => b.points - a.points || a.title.localeCompare(b.title));
+    if (!sharedCategories.length && !sharedSpecific.length && !inviteable.length) continue;
+    out.push({ id: other.id, name: other.name, badges: badgesFor(other).badges,
+      points: scoreOf(other), sharedRoom: known.has(other.id),
+      sharedCategories,
+      sharedExperiences: sharedSpecific.map(id => { const e = expById(id); return { id, title: e.title, category: e.category, points: e.points }; }),
+      inviteable: inviteable.slice(0, 20).map(e => ({ id: e.id, title: e.title, category: e.category, points: e.points })),
+      matchScore: sharedSpecific.length * 3 + sharedCategories.length * 2 + Math.min(inviteable.length, 10) });
+  }
+  return out.sort((a, b) => b.matchScore - a.matchScore || b.points - a.points || a.name.localeCompare(b.name));
+}
+function directInvitesFor(me) {
+  if (!me) return [];
+  return (db.directInvites || []).filter(i => i.fromId === me.id || i.toId === me.id)
+    .map(i => ({ ...i, title: (expById(i.expId) || {}).title || 'an experience',
+      fromName: playerName(i.fromId), toName: playerName(i.toId) }))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
 function claimPoints(claim) {
   const e = expById(claim.expId); const base = e ? e.points : (claim.points || 10);
   if (claim.verdict === 'verified') return base;
@@ -705,7 +799,8 @@ function dashboardFor(doneCounts) {
   const pct = n => playerCount ? Math.round(1000 * n / playerCount) / 10 : 0;
   const inviteCounts = {};
   let totalInvites = 0;
-  for (const room of db.rooms) for (const inv of room.invites || []) {
+  const allInvites = [...db.rooms.flatMap(r => r.invites || []), ...(db.directInvites || [])];
+  for (const inv of allInvites) {
     if (!inv.expId) continue;
     const c = inviteCounts[inv.expId] || (inviteCounts[inv.expId] =
       { total: 0, pending: 0, accepted: 0, completed: 0, declined: 0 });
@@ -750,7 +845,16 @@ function dashboardFor(doneCounts) {
   };
 }
 function stateFor(me, owner) {
-  const players = db.players.map(publicPlayer).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)); // highest on top
+  // Name privacy: real names only for self, current/former roommates, and
+  // the owner. Everyone else is "A player" with an opaque id — their real
+  // name and id are not in the payload at all (points/badges stay, so
+  // dashboard aggregates and world standing still work).
+  const known = knownIdsFor(me);
+  const players = db.players.map((p, i) => {
+    const pub = publicPlayer(p);
+    if (owner || known.has(p.id)) return { ...pub, nameVisible: true };
+    return { ...pub, id: `hidden-${i}`, name: 'A player', nameVisible: false };
+  }).sort((a, b) => b.points - a.points || b.doneCount - a.doneCount || a.name.localeCompare(b.name)); // highest on top
   const doneCounts = {};
   for (const p of db.players) for (const id of Object.keys(p.done || {})) doneCounts[id] = (doneCounts[id] || 0) + 1;
   const catalog = activeCatalog().map(e => ({
@@ -773,7 +877,12 @@ function stateFor(me, owner) {
     uniqueUserCount: db.players.length,
     dashboard: dashboardFor(doneCounts),
     history: db.history,
-    me: me ? { ...publicPlayer(me), missingCategories: badgesFor(me).missingCategories, done: me.done || {} } : null,
+    me: me ? { ...publicPlayer(me), missingCategories: badgesFor(me).missingCategories, done: me.done || {},
+      openToInvites: openPrefsOf(me), blockedIds: me.blockedIds || [] } : null,
+    // Like-minded matching: only opted-in players are discoverable, and
+    // only to other opted-in players; only shared interests are shown.
+    likeMinded: likeMindedFor(me),
+    directInvites: directInvitesFor(me),
     // Activity feed + alerts: scoped to the viewer's rooms / events about
     // them, with unread count since lastSeenActivity. Owner gets their own
     // feed only — there is no global owner feed.
@@ -889,6 +998,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         const existingIds = db.players.map(x => x.id);
         player = { id: uid(), name, pinHash: hash(pin), done: {}, rewardPoints: 0, createdAt: Date.now(),
+          openToInvites: { open: false, categories: [], expIds: [] }, blockedIds: [],
           lastSeenActivity: Date.now(), lastSeenActivitySeq: db.activitySeq || 0 };
         db.players.push(player);
         // Aggregate-safe: existing players hear someone joined and the new
@@ -1013,6 +1123,7 @@ const server = http.createServer(async (req, res) => {
       let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.rooms.some(r => r.code === code));
       const room = { id: uid(), code, name, ownerId: me.id, memberIds: [me.id], claims: [], invites: [], claimOptOuts: [], createdAt: Date.now() };
       db.rooms.push(room);
+      recordRoomCoMembers(room);
       ensureAutoClaims(me, room); // creator's solo picks count here straight away
       await save(); return send(res, 200, stateFor(me, owner));
     }
@@ -1026,6 +1137,7 @@ const server = http.createServer(async (req, res) => {
       const already = room.memberIds.includes(me.id);
       const ranksBefore = snapshotRoomRanks([room.id]);
       if (!already) room.memberIds.push(me.id);
+      recordRoomCoMembers(room); // ever-shared: names stay visible to each other even if room later deleted
       ensureAutoClaims(me, room); // joiner's solo picks count here straight away
       if (!already) {
         emitActivity({ type: 'room_joined', actorId: me.id, roomIds: [room.id],
@@ -1035,6 +1147,97 @@ const server = http.createServer(async (req, res) => {
       await save(); return send(res, 200, { ...stateFor(me, owner),
         notice: already ? `You're already in "${room.name}" — welcome back!`
           : `Welcome to "${room.name}"! 🎉 You're in.` });
+    }
+    if (p === '/api/open-to-invites') {
+      // Opt-in to like-minded invites: choose categories and/or specific
+      // not-yet-ticked experiences you want to do. Opting in is consent to
+      // be discoverable (name + shared interests only) by other opted-in
+      // players; opting out removes you from discovery immediately.
+      const categories = [...new Set((Array.isArray(body.categories) ? body.categories : []).map(String))]
+        .filter(c => activeCatalog().some(e => e.category === c));
+      const expIds = [...new Set((Array.isArray(body.expIds) ? body.expIds : []).map(String))]
+        .filter(id => expById(id) && !db.retired[id]).slice(0, 30);
+      me.openToInvites = { open: !!body.open, categories, expIds };
+      await save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: me.openToInvites.open
+          ? '🤝 You are open to invites from like-minded people — see who matches in Together.'
+          : 'You are no longer discoverable for like-minded invites.' });
+    }
+    if (p === '/api/like-minded/block') {
+      const other = playerById(body.playerId);
+      if (!other || other.id === me.id) return send(res, 400, { error: 'Pick a player to block.' });
+      me.blockedIds = [...new Set([...(me.blockedIds || []), other.id])];
+      // Cancel any pending direct invites between you.
+      for (const inv of db.directInvites || [])
+        if (inv.status === 'pending' &&
+            ((inv.fromId === me.id && inv.toId === other.id) || (inv.fromId === other.id && inv.toId === me.id)))
+          inv.status = 'declined';
+      await save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: `Blocked ${other.name} — they will no longer see you in like-minded matching or invite you.` });
+    }
+    if (p === '/api/like-minded/invite') {
+      // Direct invite outside rooms. Both must be opted in, neither blocked,
+      // and the experience must be a shared expressed interest neither has
+      // ticked. Rate-limited; a decline blocks re-inviting that person for
+      // the same experience.
+      const to = playerById(body.toId);
+      if (!to || to.id === me.id) return send(res, 400, { error: 'Pick a like-minded person to invite.' });
+      if (!openPrefsOf(me).open) return send(res, 403, { error: 'Turn on "Open to invites" in Solo first.' });
+      if (!openPrefsOf(to).open) return send(res, 403, { error: `${to.name} is not open to like-minded invites.` });
+      if ((me.blockedIds || []).includes(to.id) || (to.blockedIds || []).includes(me.id))
+        return send(res, 403, { error: 'That invite cannot be sent.' });
+      const exp = expById(body.expId);
+      if (!exp || db.retired[exp.id]) return send(res, 404, { error: 'Pick an experience.' });
+      if (!interestExpIds(me).has(exp.id) || !interestExpIds(to).has(exp.id))
+        return send(res, 409, { error: `"${exp.title}" is not a shared interest for you both — pick one from your shared interests.` });
+      if (hasDone(me, exp.id)) return send(res, 409, { error: `You have already ticked "${exp.title}".` });
+      if (hasDone(to, exp.id)) return send(res, 409, { error: `${to.name} has already ticked "${exp.title}" — pick another shared interest.` });
+      const mine = (db.directInvites || []).filter(i => i.fromId === me.id);
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      if (mine.filter(i => (i.createdAt || 0) > dayAgo).length >= 5)
+        return send(res, 429, { error: 'Invite limit reached — max 5 like-minded invites a day. Try again tomorrow.' });
+      if ((db.directInvites || []).some(i => i.expId === exp.id &&
+          ((i.fromId === me.id && i.toId === to.id) || (i.fromId === to.id && i.toId === me.id)) &&
+          (i.status === 'pending' || i.status === 'accepted')))
+        return send(res, 409, { error: `You already have a live invite with ${to.name} for "${exp.title}".` });
+      if ((db.directInvites || []).some(i => i.expId === exp.id && i.fromId === me.id && i.toId === to.id && i.status === 'declined'))
+        return send(res, 409, { error: `${to.name} declined "${exp.title}" before — pick a different experience or person.` });
+      const inv = { id: uid(), fromId: me.id, toId: to.id, expId: exp.id, status: 'pending', createdAt: Date.now() };
+      db.directInvites.unshift(inv);
+      emitActivity({ type: 'invite_sent', actorId: me.id, targetId: to.id,
+        expId: exp.id, title: exp.title, audienceIds: [me.id, to.id] });
+      await save(); return send(res, 200, { ...stateFor(me, owner),
+        notice: `💌 Invited ${to.name} to do "${exp.title}" together.` });
+    }
+    if (p === '/api/direct-invites/respond') {
+      const inv = (db.directInvites || []).find(i => i.id === body.inviteId);
+      if (!inv) return send(res, 404, { error: 'Invite not found.' });
+      if (inv.toId !== me.id && inv.fromId !== me.id) return send(res, 403, { error: 'Not your invite.' });
+      const exp = expById(inv.expId), title = exp ? exp.title : 'an experience';
+      const badgesBefore = snapshotBadges([inv.fromId, inv.toId]);
+      if (body.action === 'accept' && inv.toId === me.id && inv.status === 'pending') {
+        if (hasDone(me, inv.expId)) { inv.status = 'declined'; await save();
+          return send(res, 409, { error: 'You have already ticked that experience, so this invite has been closed.' }); }
+        inv.status = 'accepted'; // shared plan, no room needed
+        recordEverShared(inv.fromId, inv.toId);
+        emitActivity({ type: 'invite_accepted', actorId: me.id, targetId: inv.fromId,
+          expId: inv.expId, title, audienceIds: [inv.fromId, inv.toId] });
+      } else if (body.action === 'decline' && inv.toId === me.id && inv.status === 'pending') {
+        inv.status = 'declined';
+      } else if (body.action === 'complete' && inv.status === 'accepted') {
+        inv.status = 'completed';
+        for (const pid of [inv.fromId, inv.toId]) {
+          const pl = playerById(pid);
+          if (!pl || hasDone(pl, inv.expId)) continue;
+          pl.done = pl.done || {}; pl.done[inv.expId] = true; // total points once
+          ensureAutoClaimsEverywhere(pl); // picks up in any rooms they are in
+        }
+        emitActivity({ type: 'invite_completed', actorId: me.id,
+          targetId: inv.fromId === me.id ? inv.toId : inv.fromId,
+          expId: inv.expId, title, audienceIds: [inv.fromId, inv.toId] });
+        emitBadgeChanges(badgesBefore);
+      } else return send(res, 400, { error: 'That action is not available for this invite.' });
+      await save(); return send(res, 200, stateFor(me, owner));
     }
     // Room-scoped actions
     const room = roomOf(body.roomId);

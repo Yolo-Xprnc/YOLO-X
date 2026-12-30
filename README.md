@@ -382,3 +382,22 @@ server for rooms and data.
 - `public/` — mobile-first frontend (`index.html`, `styles.css`, `app.js`)
 - `data/catalog.json` — the 132-experience curated catalog
 - `render.yaml` — one-click Render blueprint
+
+## Name privacy & like-minded matching (2026-12-30)
+
+- **Dashboard name privacy:** on the Dashboard (badge holders) and other
+  global surfaces, other users' names are shown only if you are, or ever
+  were, in the same room. Everyone else appears as "A player" — masking is
+  server-side, so hidden names/ids are not in the data sent to the phone.
+  Ever-shared room pairs are recorded persistently, so deleting a room does
+  not re-hide former roommates. The owner view is unaffected. Exceptions by
+  consent/involvement: your own rooms, people you have a direct invite with,
+  and opted-in like-minded discovery.
+- **🤝 Open to invites:** in Solo, opt in and pick categories and/or specific
+  experiences you want to do. Opted-in people discover each other in
+  Together → "Like-minded people" (name + shared interests only, no room
+  names/codes) and can send a direct invite for a shared-interest
+  experience — no shared room needed. Accept → shared plan → "We did it!"
+  awards both total points. Declining blocks re-inviting that person for
+  that experience; max 5 like-minded invites a day; Block hides you from
+  each other and cancels pending invites. Opt out any time to disappear.
